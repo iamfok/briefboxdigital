@@ -231,3 +231,18 @@ public/assets/  logo, style.css, app.js (cookie banner, tracking, forms, hero an
 public/panel/   admin, portal, HR dashboard (hr.js), employee portal (team.js), careers (careers.js)
 ```
 Local e chalate: `npm install` → `npm run dev` → http://localhost:3000
+
+## HR v5 — face attendance, branches, manual attendance, Android app
+
+**Face attendance** (Settings → Attendance app → Face attendance, on by default)
+- First time, the employee taps *Set up face* in the app; the phone takes a photo and turns the face into 128 numbers (face-api, loaded from cdn.jsdelivr.net, ~7 MB once, then cached).
+- HR checks the photo on the employee's profile → *Approve face* / *Reset face*.
+- Every check-in: location first, then a selfie. The server compares the numbers with the saved face (difference above 0.5 = refused). The selfie, match %, GPS, distance and branch are saved. Selfies are deleted after 90 days.
+
+**Manual attendance**: button in the app, reason required, must still be inside the office/branch. Counts as absent until HR (Attendance → Check-ins) or the team lead (app → My team) approves. HR gets an email.
+
+**Branches**: Settings → Attendance app → Branches and offices (name, lat/lng, distance; default 30 m). Employees → Edit → Branch. An employee with a branch can check in only within that branch's distance.
+
+**One place to track**: Attendance → *Check-ins (photos & map)* — per day, filter by team/branch, selfie, Face ✓ / Manual, time, distance, GPS accuracy, Google Maps link, approve/decline. Overview → Needs attention lists faces and manual attendance waiting.
+
+**Android APK** (after the site is live): pwabuilder.com → `https://briefboxdigital.com/team` → Package for stores → Android → package id e.g. `com.briefboxdigital.team`, *Location delegation* on → download. The zip has the `.apk` (send link to install) and `.aab` (for Google Play) plus `signing.keystore` + `signing-key-info.txt` (keep safe forever). Copy the SHA-256 fingerprint into Admin → Connection → Android app, so the app opens without the browser bar.

@@ -82,7 +82,7 @@ async function overview() {
           ${o.pending_leaves.map(l => `<li>${av(l.employee_name)}<div><b>${esc(l.employee_name)}</b> asked for ${esc(typeName(l.type))}<small>${esc(DS(l.start_date))}${l.end_date !== l.start_date ? ' – ' + esc(DS(l.end_date)) : ''} · ${l.days} day${l.days === 1 ? '' : 's'}${l.reason ? ' · ' + esc(l.reason) : ''}</small></div>
             <span class="row-end"><button class="btn small" data-dec="${l.id}" data-ok="0">Decline</button><button class="btn small primary" data-dec="${l.id}" data-ok="1">Approve</button></span></li>`).join('')}
           ${o.new_applicants.slice(0, 5).map(a => `<li>${av(a.name)}<div><b>${esc(a.name)}</b> applied for ${esc(a.title)}<small>AI score ${a.score ?? '-'}</small></div><a class="btn small" href="${X.base}/recruit/applicant/${a.id}">Review</a></li>`).join('')}
-          ${o.attention.map(x => `<li><span class="hdot ${x.kind}"></span><div>${esc(x.text)} <b>${esc(D(x.date))}</b></div><a class="btn small" href="${X.base}/${x.run_id ? `payroll/${x.run_id}` : `employees/${x.employee_id}`}">Open</a></li>`).join('')}
+          ${o.attention.map(x => `<li><span class="hdot ${x.kind}"></span><div>${esc(x.text)} <b>${esc(D(x.date))}</b></div><a class="btn small" href="${X.base}/${x.link ? x.link : x.run_id ? `payroll/${x.run_id}` : `employees/${x.employee_id}`}">Open</a></li>`).join('')}
           ${o.tasks.map(t => `<li><input type="checkbox" data-task="${t.id}" aria-label="Done"><div>${esc(t.title)}<small>${esc(t.emp)} · ${t.kind}${t.due ? ' · due ' + esc(DS(t.due)) : ''}</small></div><a class="btn small ghost" href="${X.base}/employees/${t.employee_id}/tasks">Open</a></li>`).join('')}
           ${o.tasks_open > o.tasks.length ? `<li><span></span><div class="muted">${o.tasks_open - o.tasks.length} more onboarding and exit tasks in employee profiles</div></li>` : ''}
         </ul>` : '<p class="muted">Nothing needs your attention. Nice.</p>'}
@@ -148,6 +148,7 @@ async function employeeForm(id, data) {
         <div class="grid3"><label class="field"><span class="lab">Department</span><input name="dept" list="depts" value="${esc(e.dept || '')}"><datalist id="depts">${S.departments.map(d => `<option>${esc(d)}</option>`).join('')}</datalist></label>
           ${field('Designation', 'designation', e.designation)}
           <label class="field"><span class="lab">Reports to</span><select name="manager_id">${empOpts(all.filter(x => String(x.id) !== String(id)), e.manager_id, 'No manager')}</select></label></div>
+        ${(S.checkin.offices || []).length ? `<div class="grid3"><label class="field"><span class="lab">Branch</span><select name="branch">${opt('', 'Any office', e.branch || '')}${S.checkin.offices.map(o => opt(o.name, o.name, e.branch || '')).join('')}</select><small class="hint">Attendance works only at this branch</small></label></div>` : ''}
         <div class="grid3"><label class="field"><span class="lab">Type</span><select name="emp_type">${['full-time', 'part-time', 'contract', 'intern'].map(t => opt(t, t[0].toUpperCase() + t.slice(1), e.emp_type)).join('')}</select></label>
           ${field('Joining date', 'join_date', e.join_date || today(), { type: 'date' })}${field('Employee ID', 'code', e.code, { hint: id ? '' : 'leave empty for automatic' })}</div>
         <div class="grid3">${field('Probation ends', 'probation_end', e.probation_end, { type: 'date', hint: id ? '' : `empty = ${S.probation_months} months after joining` })}${field('Contract ends', 'contract_end', e.contract_end, { type: 'date', hint: 'for fixed-term contracts' })}
@@ -199,7 +200,7 @@ async function employeeView(id, tab) {
   const ex = e.exit || {};
   X.v.innerHTML = `<a class="muted small" href="${X.base}/employees">← All employees</a>
     <div class="hprof"><label class="hphoto" title="Change photo">${e.photo ? `<img class="hav big ph" src="${X.raw}files/${e.photo}" alt="">` : `<span class="hav big" aria-hidden="true">${esc(initials(e.name))}</span>`}<span class="hpcam">Photo</span><input type="file" id="phf" accept="image/png,image/jpeg,image/webp" hidden></label>
-      <div><h2>${esc(e.name)}</h2><p class="muted">${esc(e.designation || 'No designation')}${e.dept ? ' · ' + esc(e.dept) : ''} · ${esc(e.code)}</p>
+      <div><h2>${esc(e.name)}</h2><p class="muted">${esc(e.designation || 'No designation')}${e.dept ? ' · ' + esc(e.dept) : ''}${e.branch ? ' · ' + esc(e.branch) : ''} · ${esc(e.code)}</p>
         <p class="hmeta">${empPill(e.status)} ${e.has_login ? pill('Portal active', 'good') : e.invited ? pill('Invited', 'info') : ''} <span>Joined ${esc(D(e.join_date))}</span>
           ${e.status === 'probation' && e.probation_end ? `<span>Probation until ${esc(D(e.probation_end))}</span>` : ''}${e.status === 'notice' ? `<span>Last day ${esc(D(ex.last_day))}</span>` : ''}</p></div>
       <div class="row-end">
@@ -213,6 +214,9 @@ async function employeeView(id, tab) {
         ${e.status === 'notice' ? '<button class="btn small" id="cex">Cancel exit</button>' : ''}
         ${['probation', 'active'].includes(e.status) ? '<button class="btn small danger" id="exit">Start exit</button>' : ''}
       </div></div>
+    ${S.checkin.mode === 'app' && S.checkin.face ? `<section class="hcard soft face-box" style="margin-top:12px"><div class="face-pair">${e.face_photo ? `<img src="${X.raw}files/${e.face_photo}" alt="Face set up by ${esc(e.name)}">${e.photo ? `<img src="${X.raw}files/${e.photo}" alt="Profile photo">` : ''}` : ''}
+      <div><b>Face attendance</b><br><span class="muted small">${!e.face ? 'Not set up yet. The employee sets it up from the app the first time they check in.' : e.face === 'pending' ? 'Set up by the employee. Check that the photo is really them, then approve.' : 'Approved.'}</span></div>
+      <span class="row-end">${e.face === 'pending' ? '<button class="btn small primary" id="faceok">Approve face</button>' : ''}${e.face ? '<button class="btn small ghost" id="facerst">Reset face</button>' : ''}</span></div></section>` : ''}
     <div id="exbox"></div>
     <nav class="tabs subtabs">${tabs.map(([k, l]) => `<a href="${X.base}/employees/${e.id}/${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
     <div id="et2"></div>`;
@@ -220,6 +224,8 @@ async function employeeView(id, tab) {
   bind('#inv', async () => { try { const x = await X.api(`employees/${e.id}/invite`, { method: 'POST' }); if (x.emailed) toast('Invite emailed to ' + e.email); else { prompt(x.held ? 'Test mode: the email is in the Outbox and was not sent. Copy the set-password link:' : 'Email could not be sent (' + (x.email_error || 'email is off') + '). Copy this link and send it yourself:', x.link); } employeeView(id, tab); } catch (er) { toast(er.message); } });
   bind('#setpw', async () => { const pw = prompt(`Set an app password for ${e.name} (8+ characters, letters and numbers). Give it to them; they sign in with ${e.email}.`, ''); if (!pw) return;
     try { const x = await X.api(`employees/${e.id}/password`, { method: 'POST', body: { password: pw } }); prompt('Password set. App link:', x.link); employeeView(id, tab); } catch (er) { toast(er.message); } });
+  bind('#faceok', async () => { try { await X.api(`employees/${e.id}/face`, { method: 'POST' }); toast('Face approved'); employeeView(id, tab); } catch (er) { toast(er.message); } });
+  bind('#facerst', async () => { if (!confirm(`Reset ${e.name}’s face? They will set it up again from the app before the next check-in.`)) return; try { await X.api(`employees/${e.id}/face`, { method: 'DELETE' }); toast('Face reset'); employeeView(id, tab); } catch (er) { toast(er.message); } });
   bind('#unlock', async () => { try { await X.api(`employees/${e.id}/unlock`, { method: 'POST' }); toast(`${e.name} can edit their profile once more`); employeeView(id, tab); } catch (er) { toast(er.message); } });
   $('#phf').onchange = async () => { const fl = $('#phf').files[0]; if (!fl) return; if (fl.size > 400000) return toast('The photo is larger than 400 KB.');
     try { await X.api(`employees/${e.id}/photo`, { method: 'POST', body: { photo: { name: fl.name, type: fl.type, data: await fileToB64(fl) } } }); toast('Photo saved'); employeeView(id, tab); } catch (er) { toast(er.message); } };
@@ -364,6 +370,7 @@ async function leave(p) {
 // ================================================================ attendance
 async function attendance(p) {
   if (p[0] === 'month') return attendanceMonth(p[1] || thisMonth());
+  if (p[0] === 'checkins') return checkins(p[1]);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(p[0] || '') ? p[0] : today();
   const r = await X.api('attendance?date=' + date + teamQ('&'));
   const off = !r.workday;
@@ -371,7 +378,7 @@ async function attendance(p) {
   const where = x => { if (x.source !== 'app') return ''; const g = x.geo || {}, i = g.in || {}, o = g.out || {}; const map = q => q && q.lat != null ? ` <a href="https://maps.google.com/?q=${q.lat},${q.lng}" target="_blank" rel="noopener">map</a>` : '';
     return `<div class="appin">📱 ${x.kind === 'field' ? '<b>Field visit</b>' : x.kind === 'branch' ? '<b>Branch visit</b>' : 'Office'}${x.place ? ' · ' + esc(x.place) : ''}${x.kind === 'office' && i.distance != null ? ` · ${i.distance} m` : ''}${map(i)}${o.outside ? ` · <span class="bad">checked out outside${map(o)}</span>` : ''}</div>`; };
   X.v.innerHTML = `${head('Attendance', app ? 'Employees check in from the app: office check-in only works inside the office; field and branch visits need a note. No check-in on a past work day counts as absent. You can correct any day here.' : 'Mark only the exceptions: anyone left empty counts as present. Leave, holidays and weekends fill in by themselves.',
-    `<a class="btn" href="${X.base}/attendance/month/${date.slice(0, 7)}">Month view</a>`)}
+    `${app ? `<a class="btn" href="${X.base}/attendance/checkins/${date}">Check-ins (photos & map)</a>` : ''}<a class="btn" href="${X.base}/attendance/month/${date.slice(0, 7)}">Month view</a>`)}
     ${teamBar('attendance')}
     <div class="hdaybar"><a class="btn small" href="${X.base}/attendance/${addD(date, -1)}" aria-label="Previous day">‹</a><input type="date" id="dt" value="${date}" aria-label="Date"><a class="btn small" href="${X.base}/attendance/${addD(date, 1)}" aria-label="Next day">›</a>
       <b>${new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })}</b>${off ? pill(r.holiday || 'Weekend', 'info') : ''}
@@ -402,6 +409,39 @@ async function attendanceMonth(m) {
       ${r.rows.map(x => `<tr><td><a href="${X.base}/employees/${x.employee.id}">${esc(x.employee.name)}</a></td>${x.days.map(d => `<td class="c ${cls(d.code)}" title="${esc(d.date + ': ' + d.label)}"><a href="${X.base}/attendance/${d.date}">${short(d)}</a></td>`).join('')}
         <td class="n">${x.counts.present}</td><td class="n">${x.counts.late}</td><td class="n">${x.counts.absent + x.counts.half * 0.5}</td><td class="n">${x.counts.paid_leave + x.counts.unpaid_leave}</td></tr>`).join('') || `<tr><td colspan="${r.days.length + 5}" class="muted">No employees this month.</td></tr>`}
     </tbody></table></div></section>`;
+}
+
+// Everyone's check-ins for a day in one place: selfie, face match, branch, time, distance, map, manual reasons to approve.
+async function checkins(d) {
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : today();
+  const [r, pend] = await Promise.all([X.api('attendance?date=' + date + teamQ('&')), X.api('attendance/pending' + teamQ('?'))]);
+  const branches = (X.S.checkin.offices || []).map(o => o.name), br = sessionStorage.getItem('hr-branch') || '';
+  const map = q => q && q.lat != null ? `<a href="https://maps.google.com/?q=${q.lat},${q.lng}" target="_blank" rel="noopener">map</a>` : '';
+  const how = x => x.method === 'face' ? pill('Face ✓', 'good') + (x.face_score != null ? ` <span class="muted small" title="How close the selfie is to the saved face (difference ${x.face_score}; above 0.5 is refused)">match ${Math.round((1 - x.face_score) * 100)}%</span>` : '') : x.method === 'manual' ? (x.approval === 'pending' ? pill('Manual · waiting', 'warn') : x.approval === 'rejected' ? pill('Manual · declined', 'bad') : pill('Manual · approved', 'info')) : x.source === 'app' ? pill('App', '') : pill('HR', '');
+  const rows = r.rows.filter(x => !br || x.employee.branch === br);
+  const card = x => { const g = x.geo || {}, i = g.in || {}, o = g.out || {};
+    return `<div class="ck ${x.pending ? 'wait' : ''}">${x.selfie_id ? `<a href="${X.raw}files/${x.selfie_id}" target="_blank" rel="noopener"><img src="${X.raw}files/${x.selfie_id}" alt="Check-in photo of ${esc(x.employee.name)}" loading="lazy"></a>` : x.employee.photo ? `<img src="${X.raw}files/${x.employee.photo}" alt="" style="opacity:.45">` : '<span class="ck-ph">No photo</span>'}
+      <div><b>${esc(x.employee.name)} ${how(x)} ${x.code === 'L' ? pill('Late', 'warn') : ''}</b>
+        <small>${x.in_time ? 'In ' + esc(x.in_time) : esc(x.label)}${x.out_time ? ' · Out ' + esc(x.out_time) : ''} · ${esc(x.kind === 'field' ? 'Field visit' : x.kind === 'branch' ? 'Branch visit' : x.place || x.employee.branch || 'Office')}${i.distance != null ? ` · ${i.distance} m away` : ''}${i.acc ? ` (GPS ±${i.acc} m)` : ''} ${map(i)}${o.outside ? ` · <span class="bad">left from outside</span> ${map(o)}` : ''}</small>
+        ${x.reason ? `<small><b>Reason:</b> ${esc(x.reason)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.approved_by ? `<small class="muted">Decided by ${esc(x.approved_by)}</small>` : ''}</div>
+      <div class="r">${x.pending ? `<button class="btn small" data-dec="${x.employee.id}|${date}" data-ok="0">Decline</button><button class="btn small primary" data-dec="${x.employee.id}|${date}" data-ok="1">Approve</button>` : ''}</div></div>`; };
+  const inn = rows.filter(x => x.in_time), notIn = rows.filter(x => !x.in_time && !['LV', 'HO', 'WE', '-'].includes(x.code));
+  const older = pend.rows.filter(x => x.date !== date);
+  X.v.innerHTML = `${head('Check-ins', 'Every attendance with the photo, face match, branch and location. Manual attendance counts only after you approve it.', `<a class="btn" href="${X.base}/attendance/${date}">Mark a day</a>`)}
+    ${teamBar('attendance')}
+    <div class="hdaybar"><a class="btn small" href="${X.base}/attendance/checkins/${addD(date, -1)}" aria-label="Previous day">‹</a><input type="date" id="dt" value="${date}" aria-label="Date"><a class="btn small" href="${X.base}/attendance/checkins/${addD(date, 1)}" aria-label="Next day">›</a>
+      ${branches.length ? `<label class="row-end"><span class="muted small">Branch</span> <select id="brf">${opt('', 'All branches', br)}${branches.map(b => opt(b, b, br)).join('')}</select></label>` : ''}</div>
+    ${older.length ? `<section class="hcard soft" style="margin-bottom:14px"><h3>Waiting approval from other days</h3><ul class="hlist">${older.map(x => `<li><div><b>${esc(x.name)}</b> · ${esc(D(x.date))}, ${esc(x.in_time)}<small>${esc(x.reason)}${x.place ? ' · ' + esc(x.place) : ''} ${map(x.geo.in)}</small></div><span class="row-end"><button class="btn small" data-dec="${x.employee_id}|${x.date}" data-ok="0">Decline</button><button class="btn small primary" data-dec="${x.employee_id}|${x.date}" data-ok="1">Approve</button></span></li>`).join('')}</ul></section>` : ''}
+    <p class="muted small">${inn.length} checked in · ${notIn.length} not in yet${br ? ' · ' + esc(br) : ''}</p>
+    <div class="ck-list">${inn.map(card).join('') || '<p class="muted">No check-ins on this day.</p>'}</div>
+    ${notIn.length ? `<h3 style="margin:22px 0 10px">Not checked in</h3><p class="muted">${notIn.map(x => esc(x.employee.name) + (x.employee.branch ? ` <span class="small">(${esc(x.employee.branch)})</span>` : '')).join(', ')}</p>` : ''}`;
+  $('#dt').onchange = ev => go('attendance/checkins/' + ev.target.value);
+  const bf = $('#brf'); if (bf) bf.onchange = () => { sessionStorage.setItem('hr-branch', bf.value); checkins(date); };
+  bindTeam(() => checkins(date));
+  $$('[data-dec]', X.v).forEach(b => b.onclick = () => busy(b, async () => {
+    const [eid, dt] = b.dataset.dec.split('|');
+    try { await X.api('attendance/decide', { method: 'POST', body: { employee_id: +eid, date: dt, approve: b.dataset.ok === '1' } }); toast(b.dataset.ok === '1' ? 'Approved' : 'Declined'); checkins(date); } catch (e) { toast(e.message); }
+  }));
 }
 
 // ================================================================ recruitment
@@ -813,9 +853,11 @@ async function settings(p = []) {
       <section class="section" id="attapp"><header><h2>Attendance app</h2><p>Employees check in from their phone. Office check-in only works inside the office; field and branch visits work anywhere with a note and location.</p></header><div class="stack">
         <label class="field"><span class="lab">How is attendance recorded?</span><select name="ci_mode">${opt('manual', 'HR marks it on this dashboard (unmarked = present)', S.checkin.mode)}${opt('app', 'Employees check in on the app (no check-in = absent)', S.checkin.mode)}</select></label>
         <div id="ciopts" class="stack">
-          <label class="check"><input type="checkbox" name="ci_loc" ${S.checkin.require_location ? 'checked' : ''}> Check the phone’s location: must be inside an office</label>
-          <div id="offw">${rowsEd('offices', S.checkin.offices, [['name', 'Office or branch name', 'text'], ['lat', 'Latitude', 'coord'], ['lng', 'Longitude', 'coord'], ['radius', 'Allowed distance (metres)', 'number']], { name: '', lat: '', lng: '', radius: 150 })}
-            <button type="button" class="btn small" id="here">📍 Use my current location</button><p class="muted small">Stand inside the office, click “Use my current location”, then name it. 100–200 m works for most buildings.</p></div>
+          <label class="check"><input type="checkbox" name="ci_face" ${S.checkin.face ? 'checked' : ''}> <span><b>Face attendance</b>: employees check in with a selfie that must match their face. Each employee sets up their face once; you approve it on their profile. Selfies are kept 90 days.</span></label>
+          <label class="check"><input type="checkbox" name="ci_manual" ${S.checkin.manual ? 'checked' : ''}> <span><b>Manual attendance</b> button (no face): the employee writes a reason and must still be at their office. It counts only after you or their team lead approve it.</span></label>
+          <label class="check"><input type="checkbox" name="ci_loc" ${S.checkin.require_location ? 'checked' : ''}> Check the phone’s location: must be at the office (the location is saved with every attendance either way)</label>
+          <div id="offw"><h3 class="sub" style="margin:4px 0 0">Branches and offices</h3>${rowsEd('offices', S.checkin.offices, [['name', 'Branch or office name', 'text'], ['lat', 'Latitude', 'coord'], ['lng', 'Longitude', 'coord'], ['radius', 'Allowed distance (metres)', 'number']], { name: '', lat: '', lng: '', radius: 30 })}
+            <button type="button" class="btn small" id="here">📍 Use my current location</button><p class="muted small">Stand inside each branch, click “Use my current location”, then name it. Then set each employee’s branch (Employees → Edit): they can check in only at their own branch. 30 m suits most offices; phone GPS can be 10–30 m off indoors, so 10 m may block people who are inside.</p></div>
           <label class="check"><input type="checkbox" name="ci_ip" ${S.checkin.require_ip ? 'checked' : ''}> Check the office internet: must be on the office Wi-Fi</label>
           <div id="ipw">${area('Office internet IP addresses (one per line)', 'ci_ips', S.checkin.ips.join('\n'), { ph: '103.12.34.56' })}
             <button type="button" class="btn small" id="myip" data-ip="${esc(r.my_ip || '')}">Add this network’s IP${r.my_ip ? ` (${esc(r.my_ip)})` : ''}</button><p class="muted small">Open this page from the office Wi-Fi and click the button. If your internet provider changes your IP, add the new one.</p></div>
@@ -884,7 +926,7 @@ async function settings(p = []) {
     const b = ev.target; b.disabled = true; b.textContent = 'Finding you…';
     navigator.geolocation.getCurrentPosition(pos => {
       b.disabled = false; b.textContent = '📍 Use my current location';
-      $('#offices').insertAdjacentHTML('beforeend', ledRow([['name', 'Office or branch name', 'text'], ['lat', 'Latitude', 'coord'], ['lng', 'Longitude', 'coord'], ['radius', 'Allowed distance (metres)', 'number']], { name: '', lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6), radius: Math.max(100, Math.min(300, Math.round(pos.coords.accuracy * 2))) }));
+      $('#offices').insertAdjacentHTML('beforeend', ledRow([['name', 'Branch or office name', 'text'], ['lat', 'Latitude', 'coord'], ['lng', 'Longitude', 'coord'], ['radius', 'Allowed distance (metres)', 'number']], { name: '', lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6), radius: 30 }));
       $('#offices .lrow:last-child input').focus(); toast(`Location added (accurate to about ${Math.round(pos.coords.accuracy)} m). Now type the office name.`);
     }, e => { b.disabled = false; b.textContent = '📍 Use my current location'; toast('Location was not shared: ' + e.message); }, { enableHighAccuracy: true, timeout: 20000 });
   };
@@ -906,7 +948,7 @@ async function settings(p = []) {
       recruit: { auto_interview: ck('ra_iv'), slot_days: $$('[name=ra_day]:checked', f).map(x => +x.value), slot_times: v('ra_times').split(/[,\s]+/).filter(Boolean), rounds: v('ra_rounds'), mode: v('ra_mode'), where: v('ra_where'), day_end_report: ck('ra_dayend'), materials: v('ra_mat'), accounts_email: v('ra_acc') },
       hr_email: v('hr_email'), webhook: v('webhook'), notify_candidates: ck('notify_candidates'), notify_shortlist: ck('notify_shortlist'), auto_regret: ck('auto_regret'), celebrate: ck('celebrate'),
       letters: { offer: v('l_offer'), appointment: v('l_appointment'), experience: v('l_experience') },
-      checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), offices: ledRead('offices'), ips: v('ci_ips') },
+      checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), face: ck('ci_face'), manual: ck('ci_manual'), offices: ledRead('offices'), ips: v('ci_ips') },
       facebook: { page_id: v('fb_page'), token: v('fb_token') }, brand: { app_name: v('b_name'), color: v('b_color') } };
     const lf = e.b_logo.files && e.b_logo.files[0];
     if (lf) { if (lf.size > 200000) return fail('sErr', new Error('The logo is larger than 200 KB.')); body.brand.logo = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(lf); }); }

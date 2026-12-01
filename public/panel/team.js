@@ -101,26 +101,85 @@ function getPos() {
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 });
   });
 }
+// ---------------------------------------------------------------- face check (runs on the phone; the photo and 128 face numbers go to the server)
+const FACE_CDN = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let faceLoad = null;
+function faceEngine() {
+  if (window.__faceStub) return Promise.resolve(window.__faceStub);   // used by tests
+  return faceLoad || (faceLoad = (async () => {
+    const f = await import(FACE_CDN + 'dist/face-api.esm.js');
+    const M = FACE_CDN + 'model/';
+    await Promise.all([f.nets.tinyFaceDetector.loadFromUri(M), f.nets.faceLandmark68Net.loadFromUri(M), f.nets.faceRecognitionNet.loadFromUri(M)]);
+    const opt = new f.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 });
+    return { describe: async c => { const r = await f.detectSingleFace(c, opt).withFaceLandmarks().withFaceDescriptor(); return r ? { d: Array.from(r.descriptor), box: r.detection.box, w: c.width } : null; } };
+  })().catch(e => { faceLoad = null; throw e; }));
+}
+// Opens the front camera; resolves { face:[128], selfie:{type,data} } or null when closed.
+function faceCamera({ title, hint, button }) {
+  return new Promise(resolve => {
+    document.body.insertAdjacentHTML('beforeend', `<div class="cam-bg" id="cam" role="dialog" aria-modal="true" aria-labelledby="camh"><div class="cam">
+      <h2 id="camh">${esc(title)}</h2><div class="cam-view"><video playsinline autoplay muted></video><i class="cam-oval" aria-hidden="true"></i></div>
+      <p class="cam-msg" id="cammsg" role="status">Starting the camera…</p><p class="muted small cam-hint">${esc(hint)}</p>
+      <div class="row"><button type="button" class="btn" id="camx">Cancel</button><button type="button" class="btn primary" id="camgo" disabled>${esc(button)}</button></div></div></div>`);
+    const bg = $('#cam'), video = $('video', bg), go = $('#camgo'), say = t => { $('#cammsg').textContent = t; };
+    let stream = null, eng = null, done = false;
+    const close = v => { if (done) return; done = true; if (stream) stream.getTracks().forEach(t => t.stop()); bg.remove(); resolve(v); };
+    $('#camx').onclick = () => close(null);
+    const ready = () => { if (stream && eng) { go.disabled = false; say('Look straight at the camera, then tap the button.'); } };
+    navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
+      .then(s => { if (done) return s.getTracks().forEach(t => t.stop()); stream = s; video.srcObject = s; say(eng ? '' : 'Loading face check… (the first time takes a little longer)'); ready(); })
+      .catch(e => say(e && e.name === 'NotAllowedError' ? 'Camera is blocked. Allow the camera for this app in your phone settings, then try again.' : 'Could not open the camera. Use Manual attendance if the camera is not working.'))
+      : say('This phone cannot open the camera here. Use Manual attendance.');
+    faceEngine().then(x => { eng = x; ready(); }).catch(() => say('Face check could not load. Check the internet and try again, or use Manual attendance.'));
+    go.onclick = async () => {
+      if (!video.videoWidth) return say('The camera is not ready yet.');
+      go.disabled = true; say('Checking your face…');
+      const c = document.createElement('canvas'), k = Math.min(1, 480 / video.videoWidth);
+      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      try {
+        const r = await eng.describe(c);
+        if (!r) { say('No face found. Hold the phone at eye level, in good light, and try again.'); go.disabled = false; return; }
+        if (r.box && r.w && r.box.width < r.w * 0.2) { say('Move the phone a little closer to your face.'); go.disabled = false; return; }
+        const s2 = document.createElement('canvas'), k2 = Math.min(1, 320 / c.width);
+        s2.width = Math.round(c.width * k2); s2.height = Math.round(c.height * k2); s2.getContext('2d').drawImage(c, 0, 0, s2.width, s2.height);
+        close({ face: r.d, selfie: { type: 'image/jpeg', data: s2.toDataURL('image/jpeg', 0.72).split(',')[1] } });
+      } catch (e) { say('Face check failed. Try again, or use Manual attendance.'); go.disabled = false; }
+    };
+  });
+}
+async function setupFace(after) {
+  const x = await faceCamera({ title: 'Set up face attendance', hint: 'One time only. Remove sunglasses or a mask. HR will see this photo.', button: 'Save my face' });
+  if (!x) return;
+  try { await api('/face', { method: 'POST', body: { descriptor: x.face, selfie: x.selfie } }); toast('Face saved. You can give attendance now.'); state.me = await api('/me'); after(); }
+  catch (e) { toast(e.message); }
+}
 function checkCard() {
   const m = state.me, c = m.checkin, st = m.today_status, r = c.rec;
   if (c.mode !== 'app') return '';
-  const off = ['HO', 'WE'].includes(st.code), lv = st.code === 'LV' && !/half/i.test(st.label);
+  const off = ['HO', 'WE'].includes(st.code), lv = st.code === 'LV' && !/half/i.test(st.label), needFace = c.face && !c.my_face;
+  const where = (c.my_offices || []).length === 1 ? c.my_offices[0] : null;
   let body;
   if (r && r.out_time) body = `<div class="ci-state done"><b>Done for today</b><span>${to12(r.in_time)} – ${to12(r.out_time)} · ${esc(KIND[r.kind] || '')}${r.place ? ' · ' + esc(r.place) : ''}</span></div>`;
-  else if (r && r.in_time) body = `<div class="ci-state in"><b>Checked in at ${to12(r.in_time)}</b><span>${esc(KIND[r.kind] || '')}${r.place ? ' · ' + esc(r.place) : ''}${r.status === 'L' ? ' · ' + pill('Late', 'warn') : ''}</span></div>
+  else if (r && r.in_time) body = `<div class="ci-state in"><b>Checked in at ${to12(r.in_time)}</b><span>${esc(KIND[r.kind] || '')}${r.place ? ' · ' + esc(r.place) : ''}${r.status === 'L' ? ' · ' + pill('Late', 'warn') : ''}${r.approval === 'pending' ? ' · ' + pill('Waiting approval', 'warn') : r.approval === 'rejected' ? ' · ' + pill('Not approved', 'bad') : ''}</span></div>
       <button class="btn big ci-out" id="cout">Check out</button>`;
   else if (lv) body = `<div class="ci-state"><b>You are on leave today</b><span>${esc(st.label)}</span></div>`;
+  else if (needFace) body = `<div class="ci-state"><b>Set up your face first</b><span>One time. After that you give attendance with your face every day.</span></div>
+      <button class="btn primary big" id="fsetup">Set up face</button>
+      ${c.manual ? '<div class="ci-alt"><button class="btn" id="cman">Manual attendance</button></div>' : ''}`;
   else body = `<div class="ci-state"><b>${off ? (st.code === 'HO' ? 'Holiday: ' + esc(st.label) : 'Weekend') : 'Not checked in yet'}</b><span>Office hours ${to12(c.office_start)} – ${to12(c.office_end)}</span></div>
-      <button class="btn primary big ci-btn" data-k="office">Check in at office</button>
-      ${c.allow_field || c.allow_branch ? `<div class="ci-alt">${c.allow_field ? '<button class="btn" data-k="field">Field visit</button>' : ''}${c.allow_branch ? '<button class="btn" data-k="branch">Branch visit</button>' : ''}</div>` : ''}
-      <p class="muted small ci-rule">${c.needs_location ? 'Office check-in works only inside the office' + (c.needs_wifi ? ', on the office Wi-Fi' : '') + '.' : c.needs_wifi ? 'Office check-in works only on the office Wi-Fi.' : ''}</p>`;
+      <button class="btn primary big ci-btn" data-k="office">${c.face ? 'Give attendance with face' : 'Check in at office'}</button>
+      ${c.allow_field || c.allow_branch || c.manual ? `<div class="ci-alt">${c.allow_field ? '<button class="btn" data-k="field">Field visit</button>' : ''}${c.allow_branch ? '<button class="btn" data-k="branch">Branch visit</button>' : ''}${c.manual ? '<button class="btn" id="cman">Manual</button>' : ''}</div>` : ''}
+      <p class="muted small ci-rule">${c.needs_location ? (where ? `Works within ${where.radius} m of ${esc(where.name)}` : 'Works only inside your office') + (c.needs_wifi ? ', on the office Wi-Fi' : '') + '. Your location is saved with every attendance.' : c.needs_wifi ? 'Office check-in works only on the office Wi-Fi.' : 'Your location is saved with every attendance.'}</p>`;
   return `<section class="ci" id="ci"><div class="ci-clock"><b id="clock">${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</b><span>${esc(DW(m.today))}</span></div><div class="ci-body">${body}</div><div id="cimsg" role="alert"></div></section>`;
 }
 function bindCheck(after) {
   const ci = $('#ci'); if (!ci) return;
   const clock = setInterval(() => { const c = $('#clock'); if (!c) return clearInterval(clock); c.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }, 15000);
   const msg = (t, tone = 'bad') => { $('#cimsg').innerHTML = t ? `<p class="note ${tone}">${esc(t)}</p>` : ''; };
-  $$('.ci-btn, .ci-alt .btn', ci).forEach(b => b.onclick = () => b.dataset.k === 'office' ? doCheckin(b, { kind: 'office' }) : visitSheet(b.dataset.k));
+  $$('.ci-btn, .ci-alt [data-k]', ci).forEach(b => b.onclick = () => b.dataset.k === 'office' ? doCheckin(b, { kind: 'office' }) : visitSheet(b.dataset.k));
+  const fs = $('#fsetup'); if (fs) fs.onclick = () => setupFace(after);
+  const man = $('#cman'); if (man) man.onclick = () => manualSheet();
   const out = $('#cout');
   if (out) out.onclick = () => busy(out, async () => {
     msg(''); out.textContent = 'Getting your location…';
@@ -128,21 +187,42 @@ function bindCheck(after) {
     try { const x = await api('/checkout', { method: 'POST', body: pos.error ? {} : pos }); toast(x.outside ? 'Checked out (outside the office)' : 'Checked out. Have a good evening!'); state.me = await api('/me'); after(); }
     catch (e) { msg(e.message); out.textContent = 'Check out'; }
   });
+  const shmsg = t => { if ($('#sheet')) $('#shmsg').textContent = t; else msg(t); };
   async function doCheckin(btn, body) {
-    msg(''); const label = btn.textContent;
+    msg(''); const label = btn.textContent, c = state.me.checkin;
     await busy(btn, async () => {
       btn.textContent = 'Getting your location…';
       const pos = await getPos();
-      if (pos.error && (state.me.checkin.needs_location || body.kind !== 'office')) { msg(pos.error); btn.textContent = label; return; }
+      if (pos.error) { shmsg(pos.error); btn.textContent = label; return; }
+      let face = {};
+      if (c.face && body.method !== 'manual') {
+        btn.textContent = 'Opening the camera…';
+        const x = await faceCamera({ title: 'Give attendance', hint: 'Your photo and location are saved with this attendance.', button: 'Check in' });
+        if (!x) { btn.textContent = label; return; }
+        face = { face: x.face, selfie: x.selfie };
+      }
       btn.textContent = 'Checking in…';
-      try { const x = await api('/checkin', { method: 'POST', body: { ...body, ...(pos.error ? {} : pos) } }); toast(x.late ? `Checked in at ${to12(x.rec.in_time)} (late)` : `Checked in at ${to12(x.rec.in_time)}`); state.me = await api('/me'); closeSheet(); after(); }
-      catch (e) { (document.getElementById('shmsg') || {}).textContent = ''; if ($('#sheet')) $('#shmsg').textContent = e.message; else msg(e.message); btn.textContent = label; }
+      try {
+        const x = await api('/checkin', { method: 'POST', body: { ...body, ...pos, ...face } });
+        toast(x.pending ? 'Sent. It counts after HR or your team lead approves it.' : x.late ? `Checked in at ${to12(x.rec.in_time)} (late)` : `Checked in at ${to12(x.rec.in_time)}`);
+        state.me = await api('/me'); closeSheet(); after();
+      } catch (e) { shmsg(e.message); btn.textContent = label; }
     });
+  }
+  function manualSheet() {
+    document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><form class="sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">Manual attendance</h2>
+      <p class="muted small">Use this only if face attendance is not working. You must be at your office. It counts after HR or your team lead approves it.</p>
+      ${area('Why manual?', 'reason', '', { ph: 'e.g. Camera not working, face not matching in this light' })}
+      <span class="error" id="shmsg" role="alert"></span><div class="row"><button type="button" class="btn" id="shx">Cancel</button><button class="btn primary">Send attendance</button></div></form></div>`);
+    const f = $('#sheet form');
+    $('textarea', f).focus();
+    $('#shx').onclick = closeSheet; $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+    f.onsubmit = ev => { ev.preventDefault(); const v = Object.fromEntries(new FormData(f)); if (v.reason.trim().length < 5) { $('#shmsg').textContent = 'Write the reason (a few words).'; return; } doCheckin($('button.primary', f), { kind: 'office', method: 'manual', reason: v.reason.trim() }); };
   }
   function visitSheet(kind) {
     const offices = state.me.checkin.offices;
     document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><form class="sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">${kind === 'field' ? 'Field visit' : 'Branch visit'}</h2>
-      <p class="muted small">Your location is saved with this check-in.</p>
+      <p class="muted small">Your location${state.me.checkin.face ? ' and photo are' : ' is'} saved with this check-in.</p>
       ${kind === 'branch' && offices.length ? `<label class="field"><span class="lab">Branch</span><select name="place">${offices.map(o => `<option>${esc(o)}</option>`).join('')}<option value="">Other</option></select></label>` : kind === 'field' ? field('Place', 'place', '', { ph: 'e.g. ABC Ltd, Motijheel' }) : field('Branch', 'place', '')}
       ${area('Note', 'note', '', { ph: kind === 'field' ? 'Who you are meeting and why' : 'Reason for the visit' })}
       <span class="error" id="shmsg" role="alert"></span><div class="row"><button type="button" class="btn" id="shx">Cancel</button><button class="btn primary">Check in</button></div></form></div>`);
@@ -304,9 +384,15 @@ async function approvals(main) {
   const T = { P: ['In', 'good'], L: ['Late', 'warn'], H: ['Half day', 'info'], A: ['Absent', 'bad'], LV: ['On leave', 'info'], HO: ['Holiday', ''], WE: ['Weekend', ''], '': ['Not in yet', ''] };
   main.innerHTML = `<div class="hhead"><div><h2>My team</h2><p class="muted">${r.teams_led.length ? 'Team lead of ' + r.teams_led.map(esc).join(', ') + '. ' : ''}${r.team.length} people.</p></div></div>
     <section class="hcard" style="margin-top:14px"><h3>Today</h3><ul class="tm-list">${r.today.map(x => `<li><div><b>${esc(x.name)}</b><small>${esc(x.designation || '')}${x.in_time ? ' · in ' + to12(x.in_time) : ''}${x.out_time ? ' – ' + to12(x.out_time) : ''}${x.kind && x.kind !== 'office' ? ' · ' + esc(KIND[x.kind]) + (x.place ? ': ' + esc(x.place) : '') : ''}</small></div><div class="r">${pill(...(T[x.code] || [x.label, '']))}</div></li>`).join('') || '<li class="muted">No one yet.</li>'}</ul></section>
+    ${r.manual && r.manual.length ? `<h3 style="margin:20px 0 0">Manual attendance to approve</h3><section class="hcard" style="margin-top:14px"><ul class="tm-list">${r.manual.map(x => `<li><div><b>${esc(x.name)}</b> · ${esc(DS(x.date))}, ${to12(x.in_time)}<small>${esc(x.reason)}${x.place ? ' · ' + esc(x.place) : ''}${x.geo.in && x.geo.in.lat != null ? ` · <a href="https://maps.google.com/?q=${x.geo.in.lat},${x.geo.in.lng}" target="_blank" rel="noopener">map</a>` : ''}</small></div>
+      <div class="r"><button class="btn small" data-m="${x.employee_id}|${x.date}" data-ok="0">Decline</button><button class="btn small primary" data-m="${x.employee_id}|${x.date}" data-ok="1">Approve</button></div></li>`).join('')}</ul></section>` : ''}
     <h3 style="margin:20px 0 0">Leave requests</h3>
     <section class="hcard" style="margin-top:14px">${r.leaves.length ? `<ul class="tm-list">${r.leaves.map(l => `<li><div><b>${esc(l.employee_name)}</b> · ${esc(l.type_name)}<small>${esc(DS(l.start_date))}${l.end_date !== l.start_date ? ' – ' + esc(D(l.end_date)) : ''} · ${l.half ? 'half day' : l.days + ' day' + (l.days === 1 ? '' : 's')}${l.reason ? ' · ' + esc(l.reason) : ''}</small></div>
       <div class="r">${l.status === 'pending' ? `<button class="btn small" data-d="${l.id}" data-ok="0">Decline</button><button class="btn small primary" data-d="${l.id}" data-ok="1">Approve</button>` : pill(...LV[l.status])}</div></li>`).join('')}</ul>` : '<p class="muted">No requests from your team.</p>'}</section>`;
+  $$('[data-m]', main).forEach(b => b.onclick = () => busy(b, async () => {
+    const [id, date] = b.dataset.m.split('|');
+    try { await api('/approvals/attendance', { method: 'POST', body: { employee_id: +id, date, approve: b.dataset.ok === '1' } }); toast(b.dataset.ok === '1' ? 'Approved' : 'Declined'); state.me = await api('/me'); shell('approvals'); approvals($('#main')); } catch (e) { toast(e.message); }
+  }));
   $$('[data-d]', main).forEach(b => b.onclick = () => busy(b, async () => {
     const ok = b.dataset.ok === '1', note = ok ? '' : prompt('Reason (optional):', '');
     if (note === null) return;
