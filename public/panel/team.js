@@ -19,7 +19,8 @@ function applyBrand(b) {
   const ap = document.querySelector('link[rel=apple-touch-icon]'); if (ap && b.logo) ap.href = b.logo;
 }
 const brandMark = (big) => { const b = state.brand || {}; return b.logo ? `<img class="tm-logo${big ? ' big' : ''}" src="${esc(b.logo)}" alt="">` : ''; };
-const appTitle = () => (state.brand && (state.brand.app_name || state.brand.company)) || 'Employee app';
+let APP_NAME = 'Employee app';
+const appTitle = () => (state.brand && (state.brand.app_name || state.brand.company)) || APP_NAME;
 const D = s => { if (!s) return '-'; const d = new Date(s + 'T00:00:00Z'); return isNaN(d) ? s : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); };
 const DS = s => s ? new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
 const DW = s => s ? new Date(s + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
@@ -45,7 +46,8 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.
 window.addEventListener('hashchange', route);
 (async () => {
   // the main-site link moves to the app address once it is set up (Admin → Connection)
-  if (!ON_APP) { try { const w = await api('/where', { noAuthRedirect: true }); if (w.app_host && w.app_host !== location.host) { location.replace(`https://${w.app_host}/${CODE}${location.hash}`); return; } } catch (e) {} }
+  try { const w = await api('/where', { noAuthRedirect: true }); APP_NAME = w.app_name || APP_NAME; if (!CODE) document.title = APP_NAME;
+    if (!ON_APP && w.app_host && w.app_host !== location.host) { location.replace(`https://${w.app_host}/${CODE}${location.hash}`); return; } } catch (e) {}
   if (CODE) { try { applyBrand(await api('/brand/' + CODE, { noAuthRedirect: true })); } catch (e) { app.innerHTML = `<div class="tm-auth"><form><h1>App not available</h1><p class="error">${esc(e.message)}</p></form></div>`; return; } }
   route();
 })();
