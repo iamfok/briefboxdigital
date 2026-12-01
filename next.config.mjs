@@ -33,7 +33,16 @@ const nextConfig = {
   trailingSlash: false,
   async rewrites() {
     // Play Store app (Trusted Web Activity) proof of ownership; values are set in Admin → Connection
-    return [{ source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' }];
+    // The employee app has its own address: hr.<your domain>/<company code> (any host starting with "hr.").
+    // The same Worker answers it; these rules show the app instead of the website there.
+    const app = [{ type: 'host', value: 'hr\\..+' }];
+    return {
+      beforeFiles: [
+        { source: '/', has: app, destination: '/team' },
+        { source: '/:code((?!(?:api|panel|_next|assets|media|team|admin|portal|careers)$)[a-zA-Z0-9_-]+)', has: app, destination: '/team/:code' },
+      ],
+      afterFiles: [{ source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' }],
+    };
   },
   async headers() {
     return [
@@ -45,8 +54,9 @@ const nextConfig = {
       { source: '/portal/:path*', headers: privateArea },
       { source: '/team', headers: privateArea },
       { source: '/team/:path*', headers: privateArea },
-      { source: '/team-sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/team' }] },
+      { source: '/team-sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }, { key: 'Service-Worker-Allowed', value: '/' }] },
       { source: '/api/:path*', headers: privateArea },
+      { source: '/:path*', has: [{ type: 'host', value: 'hr\\..+' }], headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
     ];
   },
 };

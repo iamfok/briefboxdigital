@@ -245,4 +245,10 @@ Local e chalate: `npm install` → `npm run dev` → http://localhost:3000
 
 **One place to track**: Attendance → *Check-ins (photos & map)* — per day, filter by team/branch, selfie, Face ✓ / Manual, time, distance, GPS accuracy, Google Maps link, approve/decline. Overview → Needs attention lists faces and manual attendance waiting.
 
-**Android APK** (after the site is live): pwabuilder.com → `https://briefboxdigital.com/team` → Package for stores → Android → package id e.g. `com.briefboxdigital.team`, *Location delegation* on → download. The zip has the `.apk` (send link to install) and `.aab` (for Google Play) plus `signing.keystore` + `signing-key-info.txt` (keep safe forever). Copy the SHA-256 fingerprint into Admin → Connection → Android app, so the app opens without the browser bar.
+**App address `hr.briefboxdigital.com`** (do this before building the APK)
+1. Cloudflare → Workers & Pages → the briefboxdigital Worker → Settings → Domains & Routes → Add → Custom domain → `hr.briefboxdigital.com`.
+2. Open `https://hr.briefboxdigital.com` once: the employee sign-in page should show.
+3. Admin → Automations → Connection → Employee app → App address = `hr.briefboxdigital.com` → Save.
+Now each company's link is `hr.briefboxdigital.com/<company code>`, emails use it, and old `/team/...` links move there (employees sign in once more). Any host starting with `hr.` shows the app (rules in `next.config.mjs`).
+
+**Android APK** (after the app address works): pwabuilder.com → `https://hr.briefboxdigital.com` → Package for stores → Android → package id e.g. `com.briefboxdigital.team`, *Location delegation* on → download. The zip has the `.apk` (send link to install) and `.aab` (for Google Play) plus `signing.keystore` + `signing-key-info.txt` (keep safe forever). Copy the SHA-256 fingerprint into Admin → Connection → Android app, so the app opens without the browser bar.

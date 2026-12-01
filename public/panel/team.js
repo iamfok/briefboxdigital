@@ -3,8 +3,10 @@
 'use strict';
 const { $, $$, esc, toast, makeApi, fmtDate, fmtDateTime, money, busy, field, area } = UI;
 const app = $('#app');
-// each company has its own app link: /team/<company code>
-const CODE = (location.pathname.match(/^\/team\/([a-z0-9_-]+)/i) || [])[1] || '';
+// each company has its own app link: hr.<domain>/<company code> (the app address), or <site>/team/<company code>
+const ON_APP = !/^\/team(\/|$)/.test(location.pathname);
+const CODE = (location.pathname.match(ON_APP ? /^\/([a-z0-9_-]+)/i : /^\/team\/([a-z0-9_-]+)/i) || [])[1] || '';
+const appPath = code => (ON_APP ? '/' : '/team/') + code;
 const api = makeApi('/api/team', () => { state.me = null; if (!/^#\/(login|invite)/.test(location.hash)) location.hash = '#/login'; }, CODE ? { 'X-Team-Code': CODE } : {});
 const state = { me: null, install: null, brand: null };
 function applyBrand(b) {
@@ -38,10 +40,12 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/team-sw.js', { scope: '/team' }).catch(() => {}));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/team-sw.js', { scope: ON_APP ? '/' : '/team' }).catch(() => {}));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.install = e; const b = $('#inst'); if (b) b.hidden = false; });
 window.addEventListener('hashchange', route);
 (async () => {
+  // the main-site link moves to the app address once it is set up (Admin → Connection)
+  if (!ON_APP) { try { const w = await api('/where', { noAuthRedirect: true }); if (w.app_host && w.app_host !== location.host) { location.replace(`https://${w.app_host}/${CODE}${location.hash}`); return; } } catch (e) {} }
   if (CODE) { try { applyBrand(await api('/brand/' + CODE, { noAuthRedirect: true })); } catch (e) { app.innerHTML = `<div class="tm-auth"><form><h1>App not available</h1><p class="error">${esc(e.message)}</p></form></div>`; return; } }
   route();
 })();
@@ -52,7 +56,7 @@ async function route() {
   if (p[0] === 'invite') return invite(p[1]);
   try { state.me = await api('/me'); applyBrand({ code: state.me.company.code, company: state.me.company.name, app_name: state.me.company.app_name, color: state.me.company.color, logo: (state.brand || {}).logo || '' });
     // signed in through the general link: move to the company's own link
-    if (!CODE && state.me.company.code) { location.replace(`/team/${state.me.company.code}${location.hash || '#/'}`); return; }
+    if (!CODE && state.me.company.code) { location.replace(`${appPath(state.me.company.code)}${location.hash || '#/'}`); return; }
   } catch (e) { if (!e.auth) app.innerHTML = `<div class="tm-auth"><form><h1>${esc(appTitle())}</h1><p class="error">${esc(e.message)}</p><a class="btn" href="#/login">Sign in again</a></form></div>`; return; }
   const page = p[0] || 'home';
   shell(page);
@@ -69,7 +73,7 @@ function login() {
   f.onsubmit = async ev => { ev.preventDefault(); $('#err').textContent = ''; await busy($('button', f), async () => { try { await api('/login', { method: 'POST', body: Object.fromEntries(new FormData(f)), noAuthRedirect: true }); location.hash = '#/'; } catch (e) { $('#err').textContent = e.message; } }); };
 }
 async function invite(token) {
-  let x; try { x = await api('/invite/' + token, { noAuthRedirect: true }); if (!CODE && x.code) { location.replace(`/team/${x.code}#/invite/${token}`); return; } } catch (e) { app.innerHTML = `<div class="tm-auth"><form><h1>Link expired</h1><p class="error">${esc(e.message)}</p><a class="btn" href="#/login">Sign in</a></form></div>`; return; }
+  let x; try { x = await api('/invite/' + token, { noAuthRedirect: true }); if (!CODE && x.code) { location.replace(`${appPath(x.code)}#/invite/${token}`); return; } } catch (e) { app.innerHTML = `<div class="tm-auth"><form><h1>Link expired</h1><p class="error">${esc(e.message)}</p><a class="btn" href="#/login">Sign in</a></form></div>`; return; }
   app.innerHTML = `<div class="tm-auth"><form novalidate>${brandMark(true)}<span class="eyebrow-pill">${esc(appTitle())}</span><h1>Welcome, ${esc(x.name.split(' ')[0])}</h1><p class="muted">Set a password for <b>${esc(x.email)}</b>. You will use it to sign in to the employee app.</p>
     ${field('New password', 'password', '', { type: 'password', hint: 'at least 8 characters, letters and numbers', attrs: 'required autocomplete="new-password"' })}
     <span class="error" id="err" role="alert"></span><button class="btn primary big">Set password and continue</button></form></div>`;
