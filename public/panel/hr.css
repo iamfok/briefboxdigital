@@ -329,3 +329,13 @@ tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
 .ck.wait { border-color: #f0c36d; background: #fffaf0; }
 .face-pair { display: flex; gap: 10px; align-items: center; } .face-pair img { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; }
 @media (max-width: 600px) { .ck { grid-template-columns: 52px 1fr; } .ck img, .ck .ck-ph { width: 52px; height: 52px; } .ck .r { grid-column: 1 / -1; justify-content: flex-start; } }
+/* branches */
+.hbranches { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.hbranch { display: grid; gap: 12px; align-content: start; }
+.hbranch .tt { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; } .hbranch h3 { margin: 0; } .hbranch .tt p { margin: 2px 0 0; }
+.bmap { width: 100%; height: 220px; border: 0; border-radius: 12px; background: #eef0f4; display: block; }
+.hbranch .bmap { height: 180px; }
+fieldset.bloc { border: 1px solid var(--line, #e7e4f0); border-radius: 14px; padding: 14px 16px 16px; margin: 6px 0 0; display: grid; gap: 12px; }
+fieldset.bloc legend { font-weight: 700; padding: 0 6px; }
+fieldset.bloc .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 760px) { fieldset.bloc .grid3 { grid-template-columns: 1fr; } }

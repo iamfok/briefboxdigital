@@ -14,7 +14,7 @@ const STG = { new: 'New', shortlisted: 'Shortlisted', interview: 'Interview', of
 const RUN = { draft: ['Draft', 'warn'], approved: ['Approved', 'info'], paid: ['Paid', 'good'] };
 const ATT = { P: 'Present', L: 'Late', H: 'Half day', A: 'Absent' };
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const SECTIONS = [['overview', 'Overview'], ['recruit', 'Recruitment'], ['employees', 'Employees'], ['teams', 'Teams'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['payroll', 'Payroll'], ['policies', 'Policies & notices'], ['reports', 'Reports'], ['settings', 'Settings']];
+const SECTIONS = [['overview', 'Overview'], ['recruit', 'Recruitment'], ['employees', 'Employees'], ['teams', 'Teams'], ['branches', 'Branches'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['payroll', 'Payroll'], ['policies', 'Policies & notices'], ['reports', 'Reports'], ['settings', 'Settings']];
 const scoreTone = n => n == null ? '' : n >= 70 ? 'good' : n >= 45 ? 'info' : 'bad';
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const av = (n, photo) => photo ? `<img class="hav ph" src="${X.raw}files/${photo}" alt="">` : `<span class="hav" aria-hidden="true">${esc(initials(n))}</span>`;
@@ -49,7 +49,7 @@ window.HRApp = {
     try {
       if (!X.S) X.S = (await X.api('settings')).settings;
       if (X.team && !X.S.departments.includes(X.team)) X.team = '';
-      await ({ overview, recruit, employees, teams, attendance, leave, payroll, policies, reports, settings }[section])(parts.slice(1));
+      await ({ overview, recruit, employees, teams, branches, attendance, leave, payroll, policies, reports, settings }[section])(parts.slice(1));
     } catch (e) { if (!e.auth) X.v.innerHTML = `<div class="note bad"><b>Something went wrong.</b> ${esc(e.message)}</div>`; }
   },
 };
@@ -148,7 +148,7 @@ async function employeeForm(id, data) {
         <div class="grid3"><label class="field"><span class="lab">Department</span><input name="dept" list="depts" value="${esc(e.dept || '')}"><datalist id="depts">${S.departments.map(d => `<option>${esc(d)}</option>`).join('')}</datalist></label>
           ${field('Designation', 'designation', e.designation)}
           <label class="field"><span class="lab">Reports to</span><select name="manager_id">${empOpts(all.filter(x => String(x.id) !== String(id)), e.manager_id, 'No manager')}</select></label></div>
-        <div class="grid3"><label class="field"><span class="lab">Branch</span><select name="branch" ${(S.checkin.offices || []).length ? '' : 'disabled'}>${opt('', (S.checkin.offices || []).length ? 'Any office' : 'No branches yet', e.branch || '')}${(S.checkin.offices || []).map(o => opt(o.name, o.name, e.branch || '')).join('')}</select><small class="hint">${(S.checkin.offices || []).length ? 'Attendance works only at this branch' : `Add branches in <a href="${X.base}/settings/attendance">Settings → Attendance app</a>`}</small></label></div>
+        <div class="grid3"><label class="field"><span class="lab">Branch</span><select name="branch" ${(S.checkin.offices || []).length ? '' : 'disabled'}>${opt('', (S.checkin.offices || []).length ? 'Any office' : 'No branches yet', e.branch || '')}${(S.checkin.offices || []).map(o => opt(o.name, o.name, e.branch || '')).join('')}</select><small class="hint">${(S.checkin.offices || []).length ? 'Attendance works only at this branch' : `Add branches on the <a href="${X.base}/branches">Branches</a> page`}</small></label></div>
         <div class="grid3"><label class="field"><span class="lab">Type</span><select name="emp_type">${['full-time', 'part-time', 'contract', 'intern'].map(t => opt(t, t[0].toUpperCase() + t.slice(1), e.emp_type)).join('')}</select></label>
           ${field('Joining date', 'join_date', e.join_date || today(), { type: 'date' })}${field('Employee ID', 'code', e.code, { hint: id ? '' : 'leave empty for automatic' })}</div>
         <div class="grid3">${field('Probation ends', 'probation_end', e.probation_end, { type: 'date', hint: id ? '' : `empty = ${S.probation_months} months after joining` })}${field('Contract ends', 'contract_end', e.contract_end, { type: 'date', hint: 'for fixed-term contracts' })}
@@ -796,6 +796,84 @@ async function reports() {
 }
 
 // ================================================================ teams
+// ================================================================ branches
+// Google Maps links: …/@23.79,90.40,17z  ?q=23.79,90.40  !3d23.79!4d90.40  or plain "23.79, 90.40"
+function coordsFrom(t) {
+  t = String(t || '').trim(); let m;
+  if ((m = t.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/))) return [+m[1], +m[2]];
+  if ((m = t.match(/[?&](?:q|query|ll|destination|center)=(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/))) return [+m[1], +m[2]];
+  if ((m = t.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/))) return [+m[1], +m[2]];
+  if ((m = t.match(/^(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)$/))) return [+m[1], +m[2]];
+  return null;
+}
+const mapFrame = (lat, lng, r) => { const dy = Math.max(r * 4, 120) / 111320, dx = dy / Math.cos(lat * Math.PI / 180);
+  return `<iframe class="bmap" title="Branch location on the map" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${(lng - dx).toFixed(6)},${(lat - dy).toFixed(6)},${(lng + dx).toFixed(6)},${(lat + dy).toFixed(6)}&layer=mapnik&marker=${lat},${lng}"></iframe>`; };
+const gmap = (lat, lng) => `https://www.google.com/maps?q=${lat},${lng}`;
+async function branches(p) {
+  if (p[0] === 'new') return branchForm(null);
+  if (p[0] === 'edit') return branchForm(decodeURIComponent(p[1] || ''));
+  const r = await X.api('branches'), on = X.S.checkin.mode === 'app';
+  X.v.innerHTML = `${head('Branches', 'Each branch has its location. Employees give attendance only within the set distance of their own branch.', '<a class="btn primary" href="' + X.base + '/branches/new">Add a branch</a>')}
+    ${on ? '' : `<p class="note warn">Location check is off now: attendance is marked by HR. Turn on “Employees check in on the app” in <a href="${X.base}/settings/attendance">Settings → Attendance app</a> to use branches.</p>`}
+    ${r.unassigned.length && r.branches.length ? `<p class="note info">${r.unassigned.length} ${r.unassigned.length === 1 ? 'employee has' : 'employees have'} no branch yet: ${r.unassigned.slice(0, 6).map(e => esc(e.name)).join(', ')}${r.unassigned.length > 6 ? '…' : ''}. Add them to a branch below.</p>` : ''}
+    <div class="hbranches">${r.branches.map(b => `<section class="hcard hbranch">
+      <div class="tt"><div><h3>${esc(b.name)}</h3>${b.address ? `<p class="muted small">${esc(b.address)}</p>` : ''}</div><span class="muted small">${b.people.length} ${b.people.length === 1 ? 'person' : 'people'}</span></div>
+      ${mapFrame(b.lat, b.lng, b.radius)}
+      <p class="small">Attendance within <b>${b.radius} m</b> · <a href="${gmap(b.lat, b.lng)}" target="_blank" rel="noopener">Check on Google Maps</a> · <span class="muted">${b.lat}, ${b.lng}</span></p>
+      <div class="field"><span class="lab">Employees</span><div class="leadchips">${b.people.map(e => `<span class="chip on">${esc(e.name)}<button type="button" class="cx" data-out="${esc(b.name)}" data-id="${e.id}" aria-label="Remove ${esc(e.name)} from ${esc(b.name)}">×</button></span>`).join('') || '<span class="muted small">Nobody yet</span>'}</div>
+        <select data-add="${esc(b.name)}" aria-label="Add an employee to ${esc(b.name)}"><option value="">+ Add an employee…</option>${r.unassigned.map(e => opt(e.id, e.name + (e.dept ? ' (' + e.dept + ')' : ''))).join('')}${r.branches.filter(o => o.name !== b.name).flatMap(o => o.people.map(e => opt(e.id, `${e.name} (now ${o.name})`))).join('')}</select></div>
+      <div class="row"><a class="btn small" href="${X.base}/branches/edit/${encodeURIComponent(b.name)}">Edit</a><a class="btn small ghost" href="${X.base}/attendance/checkins">Today’s check-ins</a></div></section>`).join('') || `<div class="empty">No branches yet. Add your first branch: name, address and its location on the map.<br><br><a class="btn primary" href="${X.base}/branches/new">Add a branch</a></div>`}</div>`;
+  const move = async (name, id, remove) => { try { await X.api(`branches/${encodeURIComponent(name)}/people`, { method: 'POST', body: { ids: [+id], remove } }); toast(remove ? 'Removed from ' + name : 'Added to ' + name); branches([]); } catch (e) { toast(e.message); } };
+  $$('[data-add]', X.v).forEach(s0 => s0.onchange = () => s0.value && move(s0.dataset.add, s0.value, false));
+  $$('[data-out]', X.v).forEach(b => b.onclick = () => move(b.dataset.out, b.dataset.id, true));
+}
+async function branchForm(name) {
+  const r = name != null ? await X.api('branches') : null, b = r ? r.branches.find(x => x.name === name) : { name: '', address: '', lat: '', lng: '', radius: 30 };
+  if (!b) { X.v.innerHTML = '<div class="empty">Branch not found.</div>'; return; }
+  X.v.innerHTML = `${head(name != null ? 'Edit ' + name : 'Add a branch', 'Set the exact spot of the branch. Check it on the map before saving.')}
+    <form class="hform" id="bf"><div class="grid2">${field('Branch name', 'name', b.name, { ph: 'e.g. Mirpur DOHS office', attrs: 'required maxlength="60"' })}${field('Address', 'address', b.address, { ph: 'House, road, area' })}</div>
+      <fieldset class="bloc"><legend>Location</legend>
+        <p class="muted small">Choose one: stand inside the branch and use your current location, or paste the branch’s Google Maps link, or type latitude and longitude.</p>
+        <div class="row"><button type="button" class="btn" id="here">📍 Use my current location</button></div>
+        ${field('Google Maps link', 'link', '', { ph: 'https://www.google.com/maps/place/…/@23.79,90.40,17z', hint: 'In Google Maps: find the branch → Share → copy link, or copy the address bar. Short links (maps.app.goo.gl) do not include the location: open them first, then copy the long link from the address bar.' })}
+        <div class="grid3">${field('Latitude', 'lat', b.lat, { ph: '23.8103' })}${field('Longitude', 'lng', b.lng, { ph: '90.4125' })}${field('Allowed distance (metres)', 'radius', b.radius, { type: 'number', attrs: 'min="10" max="5000"', hint: '30 m suits most offices. Phone GPS can be 10–30 m off indoors.' })}</div>
+        <div id="bprev2"></div>
+      </fieldset>
+      <span class="error" id="bmsg" role="alert"></span>
+      <div class="savebar">${name != null ? '<button type="button" class="btn danger ghost" id="bdel">Delete branch</button>' : ''}<a class="btn" href="${X.base}/branches">Cancel</a><button class="btn primary">${name != null ? 'Save changes' : 'Add branch'}</button></div></form>`;
+  const f = $('#bf'), el = n => f.elements[n];
+  const preview = () => {
+    const lat = parseFloat(el('lat').value), lng = parseFloat(el('lng').value), rad = Math.max(10, +el('radius').value || 30);
+    $('#bprev2').innerHTML = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+      ? `<p class="small"><b>Is the pin on the branch?</b> If not, fix the location. <a href="${gmap(lat, lng)}" target="_blank" rel="noopener">Open in Google Maps</a></p>${mapFrame(lat, lng, rad)}`
+      : '<p class="muted small">The map shows here once the location is set.</p>';
+  };
+  let t; const later = () => { clearTimeout(t); t = setTimeout(preview, 500); };
+  ['lat', 'lng', 'radius'].forEach(n => el(n).addEventListener('input', later));
+  el('link').addEventListener('input', () => { const c = coordsFrom(el('link').value); $('#bmsg').textContent = ''; if (c) { el('lat').value = c[0].toFixed(6); el('lng').value = c[1].toFixed(6); preview(); } else if (el('link').value.trim()) $('#bmsg').textContent = 'No location found in this link. Open it, then copy the long link from the address bar (it has @23.8…,90.4…).'; });
+  $('#here').onclick = ev => {
+    if (!navigator.geolocation) return toast('This browser cannot share location.');
+    const b0 = ev.target; b0.disabled = true; b0.textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(pos => {
+      b0.disabled = false; b0.textContent = '📍 Use my current location';
+      el('lat').value = pos.coords.latitude.toFixed(6); el('lng').value = pos.coords.longitude.toFixed(6); preview();
+      toast(`Location set (accurate to about ${Math.round(pos.coords.accuracy)} m).${pos.coords.accuracy > 50 ? ' That is not very exact: go near a window or outside and try again.' : ''}`);
+    }, e => { b0.disabled = false; b0.textContent = '📍 Use my current location'; toast('Location was not shared: ' + e.message); }, { enableHighAccuracy: true, timeout: 20000 });
+  };
+  preview();
+  const del = $('#bdel');
+  if (del) del.onclick = () => busy(del, async () => {
+    if (!confirm(`Delete ${name}? Its ${b.people.length} ${b.people.length === 1 ? 'employee' : 'employees'} will have no branch.`)) return;
+    try { await X.api(`branches/${encodeURIComponent(name)}`, { method: 'DELETE' }); X.S = (await X.api('settings')).settings; toast('Branch deleted'); go('branches'); } catch (e) { $('#bmsg').textContent = e.message; }
+  });
+  f.onsubmit = ev => { ev.preventDefault(); busy($('button.primary', f), async () => {
+    const v = Object.fromEntries(new FormData(f));
+    try { await X.api(name != null ? `branches/${encodeURIComponent(name)}` : 'branches', { method: name != null ? 'PUT' : 'POST', body: { name: v.name, address: v.address, lat: v.lat, lng: v.lng, radius: v.radius } });
+      X.S = (await X.api('settings')).settings; toast(name != null ? 'Branch saved' : 'Branch added'); go('branches'); }
+    catch (e) { $('#bmsg').textContent = e.message; }
+  }); };
+}
+
 async function teams() {
   const [r, em] = await Promise.all([X.api('teams'), X.api('employees')]);
   const people = em.employees.filter(e => e.status !== 'exited'), rosterType = X.S.leave_types.some(t => t.kind === 'roster');
@@ -863,8 +941,7 @@ async function settings(p = []) {
             <label class="check"><input type="checkbox" name="ci_branch" ${S.checkin.allow_branch ? 'checked' : ''}> Allow “Branch visit” check-in</label></div>
         </div>
         <p class="note warn" id="cioff">Face attendance, live location and branch check work only when “Employees check in on the app” is chosen above.</p>
-          <div id="offw"><h3 class="sub" style="margin:10px 0 0">Branches and offices</h3><p class="muted small">Add every branch with its location. Then open each employee → Edit → Branch.</p>${rowsEd('offices', S.checkin.offices, [['name', 'Branch or office name', 'text'], ['lat', 'Latitude', 'coord'], ['lng', 'Longitude', 'coord'], ['radius', 'Allowed distance (metres)', 'number']], { name: '', lat: '', lng: '', radius: 30 })}
-            <button type="button" class="btn small" id="here">📍 Use my current location</button><p class="muted small">Stand inside each branch, click “Use my current location”, then name it. Then set each employee’s branch (Employees → Edit): they can check in only at their own branch. 30 m suits most offices; phone GPS can be 10–30 m off indoors, so 10 m may block people who are inside.</p></div>
+          <p class="note info" style="margin-top:12px">Branches and their locations are set on the <a href="${X.base}/branches"><b>Branches</b></a> page (${S.checkin.offices.length} ${S.checkin.offices.length === 1 ? 'branch' : 'branches'} now).</p>
       </div></section>
       <section class="section"><header><h2>Holidays</h2><p>Not counted as work days; nobody needs leave for them.</p></header>${rowsEd('hol', S.holidays, [['date', 'Date', 'date'], ['name', 'Holiday', 'text']], { date: '', name: '' })}</section>
       <section class="section" id="leave"><header><h2>Leave types</h2><p>Days per year are deducted as people take leave. 0 = no fixed limit. Unpaid leave is deducted from salary. <b>Alternate</b> and <b>Roster</b> leave are earned, not given.</p></header><div class="stack">
@@ -923,15 +1000,7 @@ async function settings(p = []) {
   f.elements.tax_type.onchange = showSlabs; showSlabs();
   const showCi = () => { $('#ciopts').hidden = f.elements.ci_mode.value !== 'app'; $('#cioff').hidden = f.elements.ci_mode.value === 'app'; $('#ipw').hidden = !f.elements.ci_ip.checked; };
   [f.elements.ci_mode, f.elements.ci_loc, f.elements.ci_ip].forEach(x => x.addEventListener('change', showCi)); showCi();
-  $('#here').onclick = ev => {
-    if (!navigator.geolocation) return toast('This browser cannot share location.');
-    const b = ev.target; b.disabled = true; b.textContent = 'Finding you…';
-    navigator.geolocation.getCurrentPosition(pos => {
-      b.disabled = false; b.textContent = '📍 Use my current location';
-      $('#offices').insertAdjacentHTML('beforeend', ledRow([['name', 'Branch or office name', 'text'], ['lat', 'Latitude', 'coord'], ['lng', 'Longitude', 'coord'], ['radius', 'Allowed distance (metres)', 'number']], { name: '', lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6), radius: 30 }));
-      $('#offices .lrow:last-child input').focus(); toast(`Location added (accurate to about ${Math.round(pos.coords.accuracy)} m). Now type the office name.`);
-    }, e => { b.disabled = false; b.textContent = '📍 Use my current location'; toast('Location was not shared: ' + e.message); }, { enableHighAccuracy: true, timeout: 20000 });
-  };
+
   $('#myip').onclick = ev => { const ip = ev.target.dataset.ip; if (!ip) return toast('Your IP could not be read.'); const t = f.elements.ci_ips; if (!t.value.split('\n').includes(ip)) t.value = (t.value.trim() ? t.value.trim() + '\n' : '') + ip; };
   const LK = [['name', 'Name', 'text'], ['kind', 'How it works', 'lkind'], ['days', 'Days / year', 'number'], ['paid', 'Paid', 'bool'], ['carry', 'Carry unused to next year', 'bool']];
   $('#addAlt').onclick = () => $('#lt').insertAdjacentHTML('beforeend', ledRow(LK, { name: 'Alternate leave', kind: 'alternate', days: 0, paid: true }));
@@ -950,7 +1019,7 @@ async function settings(p = []) {
       recruit: { auto_interview: ck('ra_iv'), slot_days: $$('[name=ra_day]:checked', f).map(x => +x.value), slot_times: v('ra_times').split(/[,\s]+/).filter(Boolean), rounds: v('ra_rounds'), mode: v('ra_mode'), where: v('ra_where'), day_end_report: ck('ra_dayend'), materials: v('ra_mat'), accounts_email: v('ra_acc') },
       hr_email: v('hr_email'), webhook: v('webhook'), notify_candidates: ck('notify_candidates'), notify_shortlist: ck('notify_shortlist'), auto_regret: ck('auto_regret'), celebrate: ck('celebrate'),
       letters: { offer: v('l_offer'), appointment: v('l_appointment'), experience: v('l_experience') },
-      checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), face: ck('ci_face'), manual: ck('ci_manual'), offices: ledRead('offices'), ips: v('ci_ips') },
+      checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), face: ck('ci_face'), manual: ck('ci_manual'), ips: v('ci_ips') },
       facebook: { page_id: v('fb_page'), token: v('fb_token') }, brand: { app_name: v('b_name'), color: v('b_color') } };
     const lf = e.b_logo.files && e.b_logo.files[0];
     if (lf) { if (lf.size > 200000) return fail('sErr', new Error('The logo is larger than 200 KB.')); body.brand.logo = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(lf); }); }
