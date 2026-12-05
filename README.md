@@ -252,3 +252,22 @@ Local e chalate: `npm install` → `npm run dev` → http://localhost:3000
 Now each company's link is `hr.briefboxdigital.com/<company code>`, emails use it, and old `/team/...` links move there (employees sign in once more). Any host starting with `hr.` shows the app (rules in `next.config.mjs`).
 
 **Android APK** (after the app address works): pwabuilder.com → `https://hr.briefboxdigital.com` → Package for stores → Android → package id e.g. `com.briefboxdigital.team`, *Location delegation* on → download. The zip has the `.apk` (send link to install) and `.aab` (for Google Play) plus `signing.keystore` + `signing-key-info.txt` (keep safe forever). Copy the SHA-256 fingerprint into Admin → Connection → Android app, so the app opens without the browser bar.
+
+## HR v6 — final attendance rules, organogram, role dashboards, machines
+
+**In and out work the same way.** Face (only inside the employee's branch), Field (anywhere, note required, no face), or Manual (reason; counts after HR or the team lead approves). Mixing is fine: face in + manual out, field in + face out.
+- Office hours + **grace time** (Settings → Company): late after start + grace. Check-out before office end shows "Left early" in red. Weekends and holidays are never late/early.
+- **Late request:** app → Attendance → Late days → Ask to excuse. HR/lead approves → that day is not late.
+- **Salary cut for late** (Settings → Payroll): none, by days (X late days = Y days' salary), or by hour (day pay ÷ office hours × late time).
+
+**Face:** no photo is kept for daily attendance; only the face numbers are compared. Setup takes 3 shots (straight, left, right); one setup photo is kept so HR can approve it. Each check-in asks for one blink (stops photos of a face). Clear matches are remembered (last 5) so a beard, glasses, hijab or a tired face still match. A fully covered face (niqab/mask) cannot be matched: use Manual.
+
+**Organogram** (HR → Organogram): tree of who reports to whom, top roles (CEO, CFO, CMO…) with holders, each department's head and which top role it comes under, levels (Executive … CEO, editable), and an inline "reports to / level" table.
+**Teams:** rename and delete. **Branches:** add, edit, delete, assign.
+
+**Dashboards by login:** employee (own day), team lead (team today + approvals), management = top-role holders or Director level and up (Company tab: today by branch and team, month late/absent, payroll, jobs). HR uses the portal.
+
+**Attendance machines** (Settings → Attendance machines): add the machine's serial number. On a ZKTeco machine: Comm → Cloud Server (ADMS) → server `hr.briefboxdigital.com`, port 443 (HTTPS) or 80. Give each employee their machine number (Employees → Edit → Attendance machine ID). First punch = in, last = out. Other systems: `POST /api/hr-hook/<code>/punch` with `X-HR-Key`, body `{"punches":[{"id":"17","time":"2026-12-05 09:58"}]}`.
+If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Certificates → turn off "Always Use HTTPS" for that host, or use a newer firmware.
+
+**Client portal:** clients no longer add automations themselves (only their first one at sign-up); "Our services" opens the website, and you add new automations from Admin → Clients. Calmer colours; panel files are cached by the browser for faster loads.

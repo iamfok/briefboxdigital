@@ -96,7 +96,8 @@ function shell(active, subId) {
       <a href="#/" ${active === 'home' ? 'aria-current="page"' : ''}>${ico('home')}Overview</a>
       <div class="sgroup"><span class="slabel">${ico('bolt')}Automations</span>
         ${subs.map(s => `<a class="sub" href="#/a/${s.id}" ${String(subId) === String(s.id) ? 'aria-current="page"' : ''}>${dot(s.stage)}<span>${esc(s.product.name)}</span></a>`).join('')}
-        <a class="sub add" href="#/#catalog">+ Add an automation</a></div>
+        ${subs.length ? '' : '<a class="sub add" href="#/#catalog">Choose your first automation</a>'}</div>
+      <a href="/services" target="_blank" rel="noopener">${ico('bolt')}Our services ↗</a>
       <a href="#/invoices" ${active === 'invoices' ? 'aria-current="page"' : ''}>${ico('file')}Invoices</a>
       <a href="#/info" ${active === 'info' ? 'aria-current="page"' : ''}>${ico('building')}Company info</a>
     </nav>
@@ -171,7 +172,8 @@ async function renderHome() {
         <small class="apc">${s.stage === 'live' ? 'Running' : pc + '% set up'}</small></a>`; }).join('')}</div>`
         : '<div class="empty">No automations yet. Choose your first one below; you can add more any time.</div>'}
     </section>
-    ${others.length ? `<section id="catalog" class="rise" style="--i:3"><div class="shead"><h2>Add an automation</h2><p class="muted">Each one has its own settings, dashboard and plan.</p></div>
+    ${subs.length ? `<section class="rise more-svc" style="--i:3"><div><h2>Need something more?</h2><p class="muted">See all our services and automations. Tell us what you want and we add it to this same account.</p></div><a class="btn" href="/services" target="_blank" rel="noopener">See our services</a></section>` : ''}
+    ${!subs.length && others.length ? `<section id="catalog" class="rise" style="--i:3"><div class="shead"><h2>Add an automation</h2><p class="muted">Each one has its own settings, dashboard and plan.</p></div>
       <div class="pcards">${others.map(p => `<article class="pcard">
         <span class="aic" aria-hidden="true">${esc(p.icon || '⚙️')}</span><h3>${esc(p.name)}</h3>
         <p class="muted">${esc(p.short)}</p><p class="from">${from(p)}</p>

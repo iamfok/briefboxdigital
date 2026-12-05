@@ -39,15 +39,17 @@ const nextConfig = {
     return {
       beforeFiles: [
         { source: '/', has: app, destination: '/team' },
-        { source: '/:code((?!(?:api|panel|_next|assets|media|team|admin|portal|careers)$)[a-zA-Z0-9_-]+)', has: app, destination: '/team/:code' },
+        { source: '/:code((?!(?:api|panel|_next|assets|media|team|admin|portal|careers|iclock)$)[a-zA-Z0-9_-]+)', has: app, destination: '/team/:code' },
       ],
-      afterFiles: [{ source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' }],
+      afterFiles: [{ source: '/.well-known/assetlinks.json', destination: '/api/assetlinks' }, { source: '/iclock/:path*', destination: '/api/iclock/:path*' }],
     };
   },
   async headers() {
     return [
       { source: '/:path*', headers: security },
       { source: '/assets/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }] },
+      // panel scripts/styles are loaded with ?v=<version>, so the browser can keep them; a new version changes the address
+      { source: '/panel/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }] },
       { source: '/admin', headers: privateArea },
       { source: '/admin/:path*', headers: privateArea },
       { source: '/portal', headers: privateArea },

@@ -14,7 +14,7 @@ const STG = { new: 'New', shortlisted: 'Shortlisted', interview: 'Interview', of
 const RUN = { draft: ['Draft', 'warn'], approved: ['Approved', 'info'], paid: ['Paid', 'good'] };
 const ATT = { P: 'Present', L: 'Late', H: 'Half day', A: 'Absent' };
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const SECTIONS = [['overview', 'Overview'], ['recruit', 'Recruitment'], ['employees', 'Employees'], ['teams', 'Teams'], ['branches', 'Branches'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['payroll', 'Payroll'], ['policies', 'Policies & notices'], ['reports', 'Reports'], ['settings', 'Settings']];
+const SECTIONS = [['overview', 'Overview'], ['recruit', 'Recruitment'], ['employees', 'Employees'], ['teams', 'Teams'], ['org', 'Organogram'], ['branches', 'Branches'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['payroll', 'Payroll'], ['policies', 'Policies & notices'], ['reports', 'Reports'], ['settings', 'Settings']];
 const scoreTone = n => n == null ? '' : n >= 70 ? 'good' : n >= 45 ? 'info' : 'bad';
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 const av = (n, photo) => photo ? `<img class="hav ph" src="${X.raw}files/${photo}" alt="">` : `<span class="hav" aria-hidden="true">${esc(initials(n))}</span>`;
@@ -49,7 +49,7 @@ window.HRApp = {
     try {
       if (!X.S) X.S = (await X.api('settings')).settings;
       if (X.team && !X.S.departments.includes(X.team)) X.team = '';
-      await ({ overview, recruit, employees, teams, branches, attendance, leave, payroll, policies, reports, settings }[section])(parts.slice(1));
+      await ({ overview, recruit, employees, teams, org, branches, attendance, leave, payroll, policies, reports, settings }[section])(parts.slice(1));
     } catch (e) { if (!e.auth) X.v.innerHTML = `<div class="note bad"><b>Something went wrong.</b> ${esc(e.message)}</div>`; }
   },
 };
@@ -148,7 +148,7 @@ async function employeeForm(id, data) {
         <div class="grid3"><label class="field"><span class="lab">Department</span><input name="dept" list="depts" value="${esc(e.dept || '')}"><datalist id="depts">${S.departments.map(d => `<option>${esc(d)}</option>`).join('')}</datalist></label>
           ${field('Designation', 'designation', e.designation)}
           <label class="field"><span class="lab">Reports to</span><select name="manager_id">${empOpts(all.filter(x => String(x.id) !== String(id)), e.manager_id, 'No manager')}</select></label></div>
-        <div class="grid3"><label class="field"><span class="lab">Branch</span><select name="branch" ${(S.checkin.offices || []).length ? '' : 'disabled'}>${opt('', (S.checkin.offices || []).length ? 'Any office' : 'No branches yet', e.branch || '')}${(S.checkin.offices || []).map(o => opt(o.name, o.name, e.branch || '')).join('')}</select><small class="hint">${(S.checkin.offices || []).length ? 'Attendance works only at this branch' : `Add branches on the <a href="${X.base}/branches">Branches</a> page`}</small></label></div>
+        <div class="grid3"><label class="field"><span class="lab">Branch</span><select name="branch" ${(S.checkin.offices || []).length ? '' : 'disabled'}>${opt('', (S.checkin.offices || []).length ? 'Any office' : 'No branches yet', e.branch || '')}${(S.checkin.offices || []).map(o => opt(o.name, o.name, e.branch || '')).join('')}</select><small class="hint">${(S.checkin.offices || []).length ? 'Attendance works only at this branch' : `Add branches on the <a href="${X.base}/branches">Branches</a> page`}</small></label><label class="field"><span class="lab">Level</span><select name="level">${opt('', 'Choose…', e.level || '')}${(S.levels || []).map(x => opt(x, x, e.level || '')).join('')}</select><small class="hint">for the organogram</small></label>${field('Attendance machine ID', 'device_id', e.device_id || '', { hint: 'the number on the fingerprint/face machine' })}</div>
         <div class="grid3"><label class="field"><span class="lab">Type</span><select name="emp_type">${['full-time', 'part-time', 'contract', 'intern'].map(t => opt(t, t[0].toUpperCase() + t.slice(1), e.emp_type)).join('')}</select></label>
           ${field('Joining date', 'join_date', e.join_date || today(), { type: 'date' })}${field('Employee ID', 'code', e.code, { hint: id ? '' : 'leave empty for automatic' })}</div>
         <div class="grid3">${field('Probation ends', 'probation_end', e.probation_end, { type: 'date', hint: id ? '' : `empty = ${S.probation_months} months after joining` })}${field('Contract ends', 'contract_end', e.contract_end, { type: 'date', hint: 'for fixed-term contracts' })}
@@ -417,30 +417,35 @@ async function checkins(d) {
   const [r, pend] = await Promise.all([X.api('attendance?date=' + date + teamQ('&')), X.api('attendance/pending' + teamQ('?'))]);
   const branches = (X.S.checkin.offices || []).map(o => o.name), br = sessionStorage.getItem('hr-branch') || '';
   const map = q => q && q.lat != null ? `<a href="https://maps.google.com/?q=${q.lat},${q.lng}" target="_blank" rel="noopener">map</a>` : '';
-  const how = x => x.method === 'face' ? pill('Face ✓', 'good') + (x.face_score != null ? ` <span class="muted small" title="How close the selfie is to the saved face (difference ${x.face_score}; above 0.5 is refused)">match ${Math.round((1 - x.face_score) * 100)}%</span>` : '') : x.method === 'manual' ? (x.approval === 'pending' ? pill('Manual · waiting', 'warn') : x.approval === 'rejected' ? pill('Manual · declined', 'bad') : pill('Manual · approved', 'info')) : x.source === 'app' ? pill('App', '') : pill('HR', '');
+  const M = { face: 'Face', manual: 'Manual', field: 'Field', branch: 'Branch visit', device: 'Machine', tap: 'App' };
+  const how = (m, appr) => !m ? '' : m === 'manual' ? (appr === 'pending' ? pill('Manual · waiting', 'warn') : appr === 'rejected' ? pill('Manual · declined', 'bad') : pill('Manual', '')) : m === 'face' ? pill('Face ✓', 'good') : pill(M[m] || m, '');
+  const WH = { in: 'Manual check-in', out: 'Manual check-out', late: 'Late request' };
+  const btns = (eid, dt, w) => `<button class="btn small ghost" data-dec="${eid}|${dt}|${w}" data-ok="0">Decline</button><button class="btn small" data-dec="${eid}|${dt}|${w}" data-ok="1">Approve</button>`;
   const rows = r.rows.filter(x => !br || x.employee.branch === br);
-  const card = x => { const g = x.geo || {}, i = g.in || {}, o = g.out || {};
-    return `<div class="ck ${x.pending ? 'wait' : ''}">${x.selfie_id ? `<a href="${X.raw}files/${x.selfie_id}" target="_blank" rel="noopener"><img src="${X.raw}files/${x.selfie_id}" alt="Check-in photo of ${esc(x.employee.name)}" loading="lazy"></a>` : x.employee.photo ? `<img src="${X.raw}files/${x.employee.photo}" alt="" style="opacity:.45">` : '<span class="ck-ph">No photo</span>'}
-      <div><b>${esc(x.employee.name)} ${how(x)} ${x.code === 'L' ? pill('Late', 'warn') : ''}</b>
-        <small>${x.in_time ? 'In ' + esc(x.in_time) : esc(x.label)}${x.out_time ? ' · Out ' + esc(x.out_time) : ''} · ${esc(x.kind === 'field' ? 'Field visit' : x.kind === 'branch' ? 'Branch visit' : x.place || x.employee.branch || 'Office')}${i.distance != null ? ` · ${i.distance} m away` : ''}${i.acc ? ` (GPS ±${i.acc} m)` : ''} ${map(i)}${o.outside ? ` · <span class="bad">left from outside</span> ${map(o)}` : ''}</small>
-        ${x.reason ? `<small><b>Reason:</b> ${esc(x.reason)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}${x.approved_by ? `<small class="muted">Decided by ${esc(x.approved_by)}</small>` : ''}</div>
-      <div class="r">${x.pending ? `<button class="btn small" data-dec="${x.employee.id}|${date}" data-ok="0">Decline</button><button class="btn small primary" data-dec="${x.employee.id}|${date}" data-ok="1">Approve</button>` : ''}</div></div>`; };
+  const card = x => { const g = x.geo || {}, i = g.in || {}, o = g.out || {}, wait = x.pending || x.out_approval === 'pending' || x.late_req === 'pending';
+    return `<div class="ck ${wait ? 'wait' : ''}">${x.employee.photo ? `<img src="${X.raw}files/${x.employee.photo}" alt="">` : `<span class="ck-ph">${esc(x.employee.name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}
+      <div><b>${esc(x.employee.name)}</b><small class="muted">${esc(x.employee.branch || x.place || '')}${x.employee.dept ? ' · ' + esc(x.employee.dept) : ''}</small>
+        <div class="ck-io"><span><i>In</i> ${x.in_time ? esc(x.in_time) : '–'} ${how(x.method || (x.source === 'app' ? 'tap' : x.source === 'device' ? 'device' : ''), x.approval)} ${x.code === 'L' ? pill(`Late ${x.late_min} min`, 'warn') : ''} ${x.late_req === 'approved' ? pill('Late excused', 'info') : ''} ${map(i)}${i.distance != null ? ` <span class="muted small">${i.distance} m</span>` : ''}</span>
+          <span><i>Out</i> ${x.out_time ? esc(x.out_time) : '–'} ${how(x.out_method, x.out_approval)} ${x.early ? pill(`Left ${x.early_min} min early`, 'bad') : ''} ${o.outside ? pill('Outside office', 'bad') : ''} ${map(o)}</span></div>
+        ${x.reason ? `<small><b>In reason:</b> ${esc(x.reason)}</small>` : ''}${x.out_reason ? `<small><b>Out reason:</b> ${esc(x.out_reason)}</small>` : ''}${x.late_reason ? `<small><b>Late reason:</b> ${esc(x.late_reason)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>
+      <div class="r">${x.pending ? `<span class="muted small">In:</span>${btns(x.employee.id, date, 'in')}` : ''}${x.out_approval === 'pending' ? `<span class="muted small">Out:</span>${btns(x.employee.id, date, 'out')}` : ''}${x.late_req === 'pending' ? `<span class="muted small">Late:</span>${btns(x.employee.id, date, 'late')}` : ''}</div></div>`; };
   const inn = rows.filter(x => x.in_time), notIn = rows.filter(x => !x.in_time && !['LV', 'HO', 'WE', '-'].includes(x.code));
   const older = pend.rows.filter(x => x.date !== date);
-  X.v.innerHTML = `${head('Check-ins', 'Every attendance with the photo, face match, branch and location. Manual attendance counts only after you approve it.', `<a class="btn" href="${X.base}/attendance/${date}">Mark a day</a>`)}
+  const cnt = { late: inn.filter(x => x.code === 'L').length, early: inn.filter(x => x.early).length, wait: pend.rows.length };
+  X.v.innerHTML = `${head('Check-ins', 'In and out for everyone: how, when and where. Manual entries and late requests count after you approve them.', `<a class="btn" href="${X.base}/attendance/${date}">Mark a day</a>`)}
     ${teamBar('attendance')}
     <div class="hdaybar"><a class="btn small" href="${X.base}/attendance/checkins/${addD(date, -1)}" aria-label="Previous day">‹</a><input type="date" id="dt" value="${date}" aria-label="Date"><a class="btn small" href="${X.base}/attendance/checkins/${addD(date, 1)}" aria-label="Next day">›</a>
       ${branches.length ? `<label class="row-end"><span class="muted small">Branch</span> <select id="brf">${opt('', 'All branches', br)}${branches.map(b => opt(b, b, br)).join('')}</select></label>` : ''}</div>
-    ${older.length ? `<section class="hcard soft" style="margin-bottom:14px"><h3>Waiting approval from other days</h3><ul class="hlist">${older.map(x => `<li><div><b>${esc(x.name)}</b> · ${esc(D(x.date))}, ${esc(x.in_time)}<small>${esc(x.reason)}${x.place ? ' · ' + esc(x.place) : ''} ${map(x.geo.in)}</small></div><span class="row-end"><button class="btn small" data-dec="${x.employee_id}|${x.date}" data-ok="0">Decline</button><button class="btn small primary" data-dec="${x.employee_id}|${x.date}" data-ok="1">Approve</button></span></li>`).join('')}</ul></section>` : ''}
-    <p class="muted small">${inn.length} checked in · ${notIn.length} not in yet${br ? ' · ' + esc(br) : ''}</p>
-    <div class="ck-list">${inn.map(card).join('') || '<p class="muted">No check-ins on this day.</p>'}</div>
+    <div class="hkpis">${[['Checked in', inn.length], ['Not in', notIn.length], ['Late', cnt.late], ['Left early', cnt.early], ['To approve', cnt.wait]].map(([l, v]) => `<div class="hk"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+    ${older.length ? `<section class="hcard soft" style="margin:14px 0"><h3>Waiting approval from other days</h3><ul class="hlist">${older.map(x => `<li><div><b>${esc(x.name)}</b> · ${WH[x.which]} · ${esc(D(x.date))}, ${esc(x.time || '')}<small>${esc(x.reason)} ${map(x.which === 'out' ? x.geo.out : x.geo.in)}</small></div><span class="row-end">${btns(x.employee_id, x.date, x.which)}</span></li>`).join('')}</ul></section>` : ''}
+    <div class="ck-list" style="margin-top:14px">${inn.map(card).join('') || '<p class="muted">No check-ins on this day.</p>'}</div>
     ${notIn.length ? `<h3 style="margin:22px 0 10px">Not checked in</h3><p class="muted">${notIn.map(x => esc(x.employee.name) + (x.employee.branch ? ` <span class="small">(${esc(x.employee.branch)})</span>` : '')).join(', ')}</p>` : ''}`;
   $('#dt').onchange = ev => go('attendance/checkins/' + ev.target.value);
   const bf = $('#brf'); if (bf) bf.onchange = () => { sessionStorage.setItem('hr-branch', bf.value); checkins(date); };
   bindTeam(() => checkins(date));
   $$('[data-dec]', X.v).forEach(b => b.onclick = () => busy(b, async () => {
-    const [eid, dt] = b.dataset.dec.split('|');
-    try { await X.api('attendance/decide', { method: 'POST', body: { employee_id: +eid, date: dt, approve: b.dataset.ok === '1' } }); toast(b.dataset.ok === '1' ? 'Approved' : 'Declined'); checkins(date); } catch (e) { toast(e.message); }
+    const [eid, dt, which] = b.dataset.dec.split('|');
+    try { await X.api('attendance/decide', { method: 'POST', body: { employee_id: +eid, date: dt, which, approve: b.dataset.ok === '1' } }); toast(b.dataset.ok === '1' ? 'Approved' : 'Declined'); checkins(date); } catch (e) { toast(e.message); }
   }));
 }
 
@@ -874,6 +879,44 @@ async function branchForm(name) {
   }); };
 }
 
+// ================================================================ organogram
+async function org() {
+  const em = await X.api('employees'), S = X.S, people = em.employees.filter(e => e.status !== 'exited'), byId = Object.fromEntries(people.map(e => [e.id, e]));
+  const roleOf = id => (S.org.roles || []).filter(r => r.emp === id).map(r => r.title);
+  const kids = id => people.filter(e => (e.manager_id || null) === id && byId[e.id]).sort((a, b) => (S.levels.indexOf(b.level) - S.levels.indexOf(a.level)) || a.name.localeCompare(b.name));
+  const roots = people.filter(e => !e.manager_id || !byId[e.manager_id]).sort((a, b) => (roleOf(b.id).length - roleOf(a.id).length) || (S.levels.indexOf(b.level) - S.levels.indexOf(a.level)));
+  const node = (e, depth) => { const k = depth < 12 ? kids(e.id) : [];
+    return `<li><div class="onode${roleOf(e.id).length ? ' top' : ''}"><b>${esc(e.name)}</b><span>${esc(e.designation || e.level || '')}</span><small>${[...roleOf(e.id), e.dept].filter(Boolean).map(esc).join(' · ')}</small></div>${k.length ? `<ul>${k.map(x => node(x, depth + 1)).join('')}</ul>` : ''}</li>`; };
+  const opts = (sel, none) => opt('', none, sel ? String(sel) : '') + people.map(e => opt(String(e.id), e.name + (e.designation ? ' (' + e.designation + ')' : ''), sel ? String(sel) : '')).join('');
+  const titles = (S.org.roles || []).map(r => r.title);
+  X.v.innerHTML = `${head('Organogram', 'Who reports to whom, from the CEO down. Leave and attendance requests go to each person’s “reports to” and team leads.')}
+    <section class="hcard"><div class="otree-wrap">${roots.length ? `<div class="otree"><ul>${roots.map(e => node(e, 0)).join('')}</ul></div>` : '<p class="muted">Add employees first.</p>'}</div></section>
+    <div class="ogrid">
+      <section class="hcard"><h3>Top roles</h3><p class="muted small">CEO, CFO, CMO… Choose who holds each role. They see the company dashboard in the app.</p>
+        <div id="roles">${(S.org.roles || []).map((r, i) => `<div class="orow"><input value="${esc(r.title)}" data-rt="${i}" aria-label="Role title"><select data-re="${i}" aria-label="Who holds ${esc(r.title)}">${opts(r.emp, 'Nobody yet')}</select><button type="button" class="cx" data-rx="${i}" aria-label="Remove ${esc(r.title)}">×</button></div>`).join('')}</div>
+        <div class="row"><button type="button" class="btn small" id="roleadd">+ Add a role</button><button type="button" class="btn small primary" id="rolesave">Save roles</button></div></section>
+      <section class="hcard"><h3>Departments</h3><p class="muted small">The head of each department, and which top role it comes under.</p>
+        <table class="htable otbl"><thead><tr><th>Department</th><th>Head</th><th>Under</th></tr></thead><tbody>${S.departments.map(d => { const x = (S.org.depts || {})[d] || {}; return `<tr><td>${esc(d)}</td><td><select data-dh="${esc(d)}" aria-label="Head of ${esc(d)}">${opts(x.head, 'Not set')}</select></td><td><select data-du="${esc(d)}" aria-label="${esc(d)} comes under">${opt('', '—', x.under || '')}${titles.map(t => opt(t, t, x.under || '')).join('')}</select></td></tr>`; }).join('') || '<tr><td colspan="3" class="muted">Add teams first (Teams page).</td></tr>'}</tbody></table>
+        <div class="row"><button type="button" class="btn small primary" id="deptsave">Save departments</button></div></section>
+      <section class="hcard"><h3>Levels</h3><p class="muted small">From the lowest to the highest, one per line. Used in employee profiles.</p>
+        <textarea id="levels" rows="9" aria-label="Designation levels">${esc((S.levels || []).join('\n'))}</textarea><div class="row"><button type="button" class="btn small primary" id="levsave">Save levels</button></div></section>
+    </div>
+    <section class="hcard" style="margin-top:16px"><h3>Who reports to whom</h3><p class="muted small">Changes save at once.</p>
+      <table class="htable otbl"><thead><tr><th>Person</th><th>Level</th><th>Reports to</th></tr></thead><tbody>${people.map(e => `<tr><td><b>${esc(e.name)}</b><div class="muted small">${esc(e.designation || '')}${e.dept ? ' · ' + esc(e.dept) : ''}</div></td>
+        <td><select data-lv="${e.id}" aria-label="Level of ${esc(e.name)}">${opt('', '—', e.level || '')}${S.levels.map(l => opt(l, l, e.level || '')).join('')}</select></td>
+        <td><select data-mg="${e.id}" aria-label="${esc(e.name)} reports to">${opt('', 'Nobody (top)', e.manager_id ? String(e.manager_id) : '')}${people.filter(x => x.id !== e.id).map(x => opt(String(x.id), x.name, e.manager_id ? String(e.manager_id) : '')).join('')}</select></td></tr>`).join('')}</tbody></table></section>`;
+  const saveS = async (body, msg) => { try { X.S = (await X.api('settings', { method: 'PUT', body })).settings; toast(msg); org(); } catch (e) { toast(e.message); } };
+  const readRoles = () => $$('#roles .orow').map(r => ({ title: $('input', r).value.trim(), emp: +$('select', r).value || null })).filter(r => r.title);
+  $('#roleadd').onclick = () => { $('#roles').insertAdjacentHTML('beforeend', `<div class="orow"><input placeholder="e.g. CTO" aria-label="Role title"><select aria-label="Who holds it">${opts(null, 'Nobody yet')}</select><button type="button" class="cx" aria-label="Remove">×</button></div>`); $('#roles .orow:last-child input').focus(); bindX(); };
+  const bindX = () => $$('#roles .cx').forEach(b => b.onclick = () => b.closest('.orow').remove()); bindX();
+  $('#rolesave').onclick = () => saveS({ org: { roles: readRoles() } }, 'Roles saved');
+  $('#deptsave').onclick = () => saveS({ org: { depts: Object.fromEntries(S.departments.map(d => [d, { head: +$(`[data-dh="${CSS.escape(d)}"]`).value || null, under: $(`[data-du="${CSS.escape(d)}"]`).value }])) } }, 'Departments saved');
+  $('#levsave').onclick = () => saveS({ levels: $('#levels').value.split('\n').map(x => x.trim()).filter(Boolean) }, 'Levels saved');
+  const setOrg = async (id, body) => { try { await X.api(`employees/${id}/org`, { method: 'POST', body }); toast('Saved'); org(); } catch (e) { toast(e.message); org(); } };
+  $$('[data-mg]', X.v).forEach(sl => sl.onchange = () => setOrg(sl.dataset.mg, { manager_id: +sl.value || null }));
+  $$('[data-lv]', X.v).forEach(sl => sl.onchange = () => { const e = byId[sl.dataset.lv]; setOrg(sl.dataset.lv, { manager_id: e.manager_id || null, level: sl.value }); });
+}
+
 async function teams() {
   const [r, em] = await Promise.all([X.api('teams'), X.api('employees')]);
   const people = em.employees.filter(e => e.status !== 'exited'), rosterType = X.S.leave_types.some(t => t.kind === 'roster');
@@ -885,7 +928,16 @@ async function teams() {
       ${rosterType ? `<label class="check"><input type="checkbox" data-roster="${esc(t.name)}" ${t.roster ? 'checked' : ''} ${X.S.roster.on ? '' : 'disabled'}> Roster leave for this team${X.S.roster.on ? '' : ' (turn the rule on in Settings)'}</label>` : ''}
       <div class="tstats"><div><b>${t.today.checked_in}</b><span>in today</span></div><div class="${t.today.late ? 'warn' : ''}"><b>${t.today.late}</b><span>late</span></div><div class="${t.today.absent ? 'bad' : ''}"><b>${t.today.absent}</b><span>absent</span></div><div><b>${t.today.on_leave}</b><span>on leave</span></div></div>
       <ul class="tlist"><li><span>Attendance this month</span><b>${t.month.rate == null ? '-' : t.month.rate + '%'}</b></li><li><span>Late days this month</span><b>${t.month.late || 0}</b></li><li><span>Leave waiting</span><b>${t.pending_leave}</b></li><li><span>Open jobs</span><b>${t.open_jobs}</b></li>${r.payroll_month ? `<li><span>Net pay, ${esc(monthName(r.payroll_month))}</span><b>${cur(t.payroll_net)}</b></li>` : ''}</ul>
-      <div class="row"><button class="btn small" data-rep="${esc(t.name)}">Team report</button><button class="btn small ghost" data-att="${esc(t.name)}">Attendance</button><button class="btn small ghost" data-lv="${esc(t.name)}">Leave</button></div></section>`).join('') || '<div class="empty">No teams yet. Add your first team, for example Sales, Marketing or Admin.</div>'}</div>`;
+      <div class="row"><button class="btn small" data-rep="${esc(t.name)}">Team report</button><button class="btn small ghost" data-att="${esc(t.name)}">Attendance</button><button class="btn small ghost" data-lv="${esc(t.name)}">Leave</button>
+        <span class="row-end"><button class="btn small ghost" data-ren="${esc(t.name)}">Rename</button><button class="btn small ghost danger" data-del="${esc(t.name)}">Delete</button></span></div></section>`).join('') || '<div class="empty">No teams yet. Add your first team, for example Sales, Marketing or Admin.</div>'}</div>`;
+  $$('[data-ren]', X.v).forEach(b => b.onclick = async () => {
+    const n = (prompt('New name for ' + b.dataset.ren + ':', b.dataset.ren) || '').trim(); if (!n || n === b.dataset.ren) return;
+    try { await X.api('teams/' + encodeURIComponent(b.dataset.ren), { method: 'PUT', body: { name: n } }); X.S = (await X.api('settings')).settings; toast('Team renamed'); teams(); } catch (e) { toast(e.message); }
+  });
+  $$('[data-del]', X.v).forEach(b => b.onclick = async () => {
+    if (!confirm(`Delete the team ${b.dataset.del}? Its people stay, with no team.`)) return;
+    try { await X.api('teams/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }); X.S = (await X.api('settings')).settings; toast('Team deleted'); teams(); } catch (e) { toast(e.message); }
+  });
   $('#addt').onclick = async () => {
     const n = (prompt('Team name (for example Marketing):', '') || '').trim(); if (!n) return;
     if (X.S.departments.includes(n)) return toast('That team already exists.');
@@ -916,7 +968,7 @@ async function settings(p = []) {
     <form id="sf" class="hform">
       <section class="section"><header><h2>Work week</h2><p>Unmarked work days count as present.</p></header><div class="stack">
         <div class="field"><span class="lab">Work days</span><div class="wdays">${WD.map((d, i) => `<label class="check"><input type="checkbox" name="wd" value="${i}" ${S.work_days.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}</div></div>
-        <div class="grid3">${field('Office starts', 'office_start', S.office_start, { type: 'time' })}${field('Office ends', 'office_end', S.office_end, { type: 'time' })}${field('Late after (minutes)', 'late_after_min', S.late_after_min, { type: 'number' })}</div>
+        <div class="grid3">${field('Office starts', 'office_start', S.office_start, { type: 'time' })}${field('Office ends', 'office_end', S.office_end, { type: 'time' })}${field('Grace time (minutes)', 'late_after_min', S.late_after_min, { type: 'number', hint: 'e.g. 10: office at 10:00, late from 10:11' })}</div>
         <div class="grid3">${field('Time zone', 'timezone', S.timezone, { hint: 'e.g. Asia/Dhaka, Europe/London' })}${field('Currency', 'currency', S.currency, { hint: 'BDT, USD, GBP…' })}</div>
         ${area('Teams / departments (one per line)', 'departments', S.departments.join('\n'), { hint: 'set team leads on the Teams page' })}</div></section>
       <section class="section" id="brand"><header><h2>Branding</h2><p>Your employees see your name, logo and colour in the app, on the careers page and in emails. Nothing else.</p></header><div class="stack">
@@ -943,6 +995,12 @@ async function settings(p = []) {
         <p class="note warn" id="cioff">Face attendance, live location and branch check work only when “Employees check in on the app” is chosen above.</p>
           <p class="note info" style="margin-top:12px">Branches and their locations are set on the <a href="${X.base}/branches"><b>Branches</b></a> page (${S.checkin.offices.length} ${S.checkin.offices.length === 1 ? 'branch' : 'branches'} now).</p>
       </div></section>
+      <section class="section" id="devices"><header><h2>Attendance machines</h2><p>Fingerprint or face machines (ZKTeco and similar) can send punches here. First punch of the day = in, last = out.</p></header><div class="stack">
+        ${rowsEd('dev', S.devices || [], [['sn', 'Serial number (SN)', 'text'], ['name', 'Name', 'text'], ['branch', 'Branch', 'text']], { sn: '', name: '', branch: '' })}
+        ${(S.devices || []).length ? `<ul class="hlist">${S.devices.map(d0 => `<li><div><b>${esc(d0.name || d0.sn)}</b><small>${esc(d0.sn)}</small></div>${r.device_seen && r.device_seen[d0.sn] ? pill('Last contact ' + new Date(r.device_seen[d0.sn]).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), 'good') : pill('Not connected yet', '')}</li>`).join('')}</ul>` : ''}
+        <div class="note info"><b>On the machine:</b> Menu → Comm. → Cloud Server (ADMS). Server address <code>${esc(r.app_host || location.host)}</code>, port <code>443</code> with HTTPS on (older machines: port <code>80</code>, HTTPS off). Then give each employee their machine number in Employees → Edit → Attendance machine ID.<br>
+          <b>Other machines or software:</b> send punches to <code>${esc(r.hook.url)}/punch</code> with header <code>X-HR-Key</code> (Automation key below): <code>{"punches":[{"id":"17","time":"2026-12-05 09:58"}]}</code>.</div>
+      </div></section>
       <section class="section"><header><h2>Holidays</h2><p>Not counted as work days; nobody needs leave for them.</p></header>${rowsEd('hol', S.holidays, [['date', 'Date', 'date'], ['name', 'Holiday', 'text']], { date: '', name: '' })}</section>
       <section class="section" id="leave"><header><h2>Leave types</h2><p>Days per year are deducted as people take leave. 0 = no fixed limit. Unpaid leave is deducted from salary. <b>Alternate</b> and <b>Roster</b> leave are earned, not given.</p></header><div class="stack">
         ${rowsEd('lt', S.leave_types, [['name', 'Name', 'text'], ['kind', 'How it works', 'lkind'], ['days', 'Days / year', 'number'], ['paid', 'Paid', 'bool'], ['carry', 'Carry unused to next year', 'bool']], { name: '', kind: 'normal', days: 0, paid: true, carry: false })}
@@ -964,7 +1022,9 @@ async function settings(p = []) {
           ${field('Flat tax %', 'tax_value', S.payroll.tax.value, { type: 'number', attrs: 'step="any"' })}</div>
         <div id="slabs">${rowsEd('slab', S.payroll.tax.slabs, [['upto', 'Yearly income up to (0 = and above)', 'number'], ['rate', 'Tax %', 'number']], { upto: 0, rate: 0 })}</div>
         <div class="grid3"><label class="check"><input type="checkbox" name="absent_deduction" ${S.payroll.absent_deduction ? 'checked' : ''}> Deduct absent days from salary</label>
-          ${field('Late days that count as one absence', 'late_count', S.payroll.late_count, { type: 'number', hint: '0 = no late deduction' })}${field('…deducting how many days', 'late_days', S.payroll.late_days, { type: 'number', attrs: 'step="0.5"' })}</div></div></section>
+          <label class="field"><span class="lab">Salary cut for late</span><select name="late_mode">${opt('none', 'No cut for late', S.payroll.late_mode || 'days')}${opt('days', 'By days: X late days = cut Y days', S.payroll.late_mode || 'days')}${opt('hours', 'By hour: cut the late time', S.payroll.late_mode || 'days')}</select></label></div>
+        <div class="grid3" id="latedays">${field('Late days…', 'late_count', S.payroll.late_count, { type: 'number', hint: 'e.g. 3' })}${field('…cut this many days of salary', 'late_days', S.payroll.late_days, { type: 'number', attrs: 'step="0.5"', hint: 'e.g. 1' })}</div>
+        <p class="muted small" id="latehrs">Late time is cut at the hourly rate: one day’s pay ÷ office hours. Late is counted from office start. Excused late days are never cut.</p></div></section>
       <section class="section"><header><h2>Hiring and leaving</h2></header><div class="stack">
         <div class="grid3">${field('Probation (months)', 'probation_months', S.probation_months, { type: 'number' })}${field('Notice period (days)', 'notice_days', S.notice_days, { type: 'number' })}${field('AI shortlist score', 'ai_shortlist', S.ai_shortlist, { type: 'number', hint: 'applicants at or above move to Shortlisted. 0 = off' })}</div>
         <div class="grid2">${area('Onboarding checklist (one task per line)', 'onboarding', S.onboarding.join('\n'))}${area('Offboarding checklist', 'offboarding', S.offboarding.join('\n'))}</div>
@@ -998,6 +1058,8 @@ async function settings(p = []) {
   f.addEventListener('click', ev => { const x = ev.target.closest('[data-delrow]'); if (x) x.closest('.lrow').remove(); });
   const showSlabs = () => { $('#slabs').hidden = f.elements.tax_type.value !== 'slabs'; f.elements.tax_value.closest('.field').hidden = f.elements.tax_type.value !== 'percent'; };
   f.elements.tax_type.onchange = showSlabs; showSlabs();
+  const showLate = () => { $('#latedays').hidden = f.elements.late_mode.value !== 'days'; $('#latehrs').hidden = f.elements.late_mode.value !== 'hours'; };
+  f.elements.late_mode.addEventListener('change', showLate); showLate();
   const showCi = () => { $('#ciopts').hidden = f.elements.ci_mode.value !== 'app'; $('#cioff').hidden = f.elements.ci_mode.value === 'app'; $('#ipw').hidden = !f.elements.ci_ip.checked; };
   [f.elements.ci_mode, f.elements.ci_loc, f.elements.ci_ip].forEach(x => x.addEventListener('change', showCi)); showCi();
 
@@ -1013,13 +1075,13 @@ async function settings(p = []) {
     const body = { work_days: $$('[name=wd]:checked', f).map(x => +x.value), office_start: v('office_start'), office_end: v('office_end'), late_after_min: v('late_after_min'), timezone: v('timezone'), currency: v('currency'),
       departments: v('departments'), holidays: ledRead('hol'), leave_types: ledRead('lt').map(t => ({ ...t, key: t.key || t.name })),
       payroll: { pay_day: v('pay_day'), auto_draft: ck('auto_draft'), leave_encashment: ck('leave_encashment'), components: ledRead('comp'), deductions: ledRead('ded'),
-        tax: { type: v('tax_type'), value: v('tax_value'), slabs: ledRead('slab') }, absent_deduction: ck('absent_deduction'), late_count: v('late_count'), late_days: v('late_days') },
+        tax: { type: v('tax_type'), value: v('tax_value'), slabs: ledRead('slab') }, absent_deduction: ck('absent_deduction'), late_mode: v('late_mode'), late_count: v('late_count'), late_days: v('late_days') },
       probation_months: v('probation_months'), notice_days: v('notice_days'), ai_shortlist: v('ai_shortlist'), onboarding: v('onboarding'), offboarding: v('offboarding'), careers_intro: v('careers_intro'),
       prorate_first_year: ck('prorate'), roster: { on: ck('ro_on'), streak: v('ro_streak'), days: v('ro_days') }, payroll_recipients: v('pay_to'), payslips_in_app: ck('pay_app'), employee_self_edit: ck('self_edit'),
       recruit: { auto_interview: ck('ra_iv'), slot_days: $$('[name=ra_day]:checked', f).map(x => +x.value), slot_times: v('ra_times').split(/[,\s]+/).filter(Boolean), rounds: v('ra_rounds'), mode: v('ra_mode'), where: v('ra_where'), day_end_report: ck('ra_dayend'), materials: v('ra_mat'), accounts_email: v('ra_acc') },
       hr_email: v('hr_email'), webhook: v('webhook'), notify_candidates: ck('notify_candidates'), notify_shortlist: ck('notify_shortlist'), auto_regret: ck('auto_regret'), celebrate: ck('celebrate'),
       letters: { offer: v('l_offer'), appointment: v('l_appointment'), experience: v('l_experience') },
-      checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), face: ck('ci_face'), manual: ck('ci_manual'), ips: v('ci_ips') },
+      devices: ledRead('dev'), checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), face: ck('ci_face'), manual: ck('ci_manual'), ips: v('ci_ips') },
       facebook: { page_id: v('fb_page'), token: v('fb_token') }, brand: { app_name: v('b_name'), color: v('b_color') } };
     const lf = e.b_logo.files && e.b_logo.files[0];
     if (lf) { if (lf.size > 200000) return fail('sErr', new Error('The logo is larger than 200 KB.')); body.brand.logo = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(lf); }); }

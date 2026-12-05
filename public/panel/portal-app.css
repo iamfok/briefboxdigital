@@ -1,10 +1,10 @@
 /* Client portal: light theme and app layout. Loaded after portal.css (shared with the admin). */
 :root, .pl {
-  --paper: #f6f5fb; --panel: #ffffff; --ink: #16132f; --ink-2: #55526f; --ink-3: #8b88a4;
-  --line: #e4e2ef; --line-2: #f0eef7; --brand: #16132f; --brand-ink: #fff; --brand-2: #2a2552;
-  --accent: #5b2be0; --accent-soft: #ece6ff; --warm: #ff7a00; --warm-soft: #fff1e4;
-  --ok: #1d8a4e; --warn: #b26a00; --bad: #c0392b; --info: #2a62c9; --data: #5b2be0;
-  --grad: linear-gradient(100deg, #6a14f5, #a02cf0 55%, #ff7a00);
+  --paper: #f6f6f8; --panel: #ffffff; --ink: #18171f; --ink-2: #565462; --ink-3: #8d8b98;
+  --line: #e6e5ec; --line-2: #f2f1f5; --brand: #18171f; --brand-ink: #fff; --brand-2: #2e2d38;
+  --accent: #3a4687; --accent-soft: #eef0f7; --warm: #b4690e; --warm-soft: #fdf4e7;
+  --ok: #1f7a4a; --warn: #a3620c; --bad: #b3382c; --info: #3a5a9e; --data: #3a4687;
+  --grad: #18171f;
   --radius-s: 8px; --radius-m: 14px; --shadow: 0 1px 2px rgba(22,19,47,.04), 0 6px 24px -12px rgba(22,19,47,.12);
   color-scheme: light;
 }
@@ -181,3 +181,16 @@
   .invdoc { border: 0; box-shadow: none; padding: 0; max-width: none; } .invdoc::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .rise, .fc-row { opacity: 1; animation: none; } .acard:hover, .pl .btn.primary:hover { transform: none; } }
+
+/* calm look: plain surfaces, one quiet accent, no colour glows */
+.pl .auth-side { background: #f3f3f6; }
+.hello { background: var(--panel); }
+.hello::before, .invdoc::before { background: var(--line); }
+.helpcard { background: var(--line-2); }
+.aic { background: var(--line-2); }
+.avatar { background: var(--ink); }
+.pl .btn.primary, .pl .btn.primary:hover { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: none; }
+.pl .btn.primary:hover { background: var(--brand-2); }
+.next.act { box-shadow: none; }
+.more-svc { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--panel); margin-top: 18px; }
+.more-svc h2 { margin: 0 0 4px; font-size: 18px; } .more-svc p { margin: 0; }
