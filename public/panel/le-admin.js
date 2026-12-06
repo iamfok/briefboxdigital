@@ -549,9 +549,9 @@ async function renderAi() {
     <section class="section"><header><h2>Android app (APK / Play Store)</h2><p>After you build the Android app with PWABuilder, paste its package name and SHA-256 fingerprint here. The app then opens full screen, without an address bar.</p></header>
     <div class="stack"><div class="grid2">${field('Package name', 'android_pkg', m.android_pkg, { ph: 'com.briefboxdigital.team' })}${field('SHA-256 fingerprint(s)', 'android_sha', m.android_sha, { ph: 'AB:CD:…', hint: 'from PWABuilder (assetlinks.json) or Play Console → App integrity. Several: separate with a comma.' })}</div>
     <p class="small muted">Check: <a href="${m.app_host ? 'https://' + esc(m.app_host) : ''}/.well-known/assetlinks.json" target="_blank" rel="noopener">${m.app_host ? esc(m.app_host) : ''}/.well-known/assetlinks.json</a></p></div></section>
-    <div class="savebar" style="position:static"><button class="btn" type="button" id="aiT">Save and test</button><button class="btn primary" type="submit">Save AI settings</button></div></form>`;
+    <p id="aisave" role="status"></p><div class="savebar" style="position:static"><button class="btn" type="button" id="aiT">Save and test</button><button class="btn primary" type="submit">Save AI settings</button></div></form>`;
   const save = () => api('/ai', { method: 'PUT', body: Object.fromEntries(new FormData($('#aif'))) });
-  $('#aif').onsubmit = async e => { e.preventDefault(); await busy($('#aif button[type=submit]'), async () => { try { await save(); toast('AI settings saved'); } catch (err) { toast(err.message); } }); };
+  $('#aif').onsubmit = async e => { e.preventDefault(); await busy($('#aif button[type=submit]'), async () => { const o = $('#aisave'); try { const r = await save(); if (r && 'android_sha' in r) $('#aif').elements.android_sha.value = r.android_sha; o.textContent = 'Saved.'; o.className = 'small'; toast('Settings saved'); } catch (err) { o.textContent = err.message; o.className = 'error'; toast(err.message); } }); };
   $('#aiT').onclick = e => busy(e.target, async () => { const o = $('#aiout'); try { await save(); const r = await api('/ai/test', { method: 'POST', body: {} }); o.textContent = 'Working. The AI replied: ' + r.reply; o.className = 'small'; } catch (err) { o.textContent = err.message; o.className = 'error'; } });
 }
 

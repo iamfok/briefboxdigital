@@ -68,6 +68,7 @@ async function overview() {
   X.v.innerHTML = `
     ${head(`HR today · ${esc(D(o.today))}`, `${o.employees} employee${o.employees === 1 ? '' : 's'} · ${o.open_jobs} open job${o.open_jobs === 1 ? '' : 's'}`,
       `<a class="btn" href="${X.base}/attendance">Mark attendance</a><a class="btn" href="${X.base}/employees/new">Add employee</a><a class="btn primary" href="${X.base}/recruit/new">Post a job</a>`)}
+    ${X.S.checkin.mode !== 'app' ? `<div class="note warn" style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px"><span><b>Employees can’t check in from the app yet.</b> Attendance is set to “HR marks it”. Turn on app check-in (face, location, in and out) in Settings, after adding your branches.</span><span class="row"><a class="btn small" href="${X.base}/branches">Branches</a><a class="btn small primary" href="${X.base}/settings/attendance">Turn on app check-in</a></span></div>` : ''}
     <div class="hkpis rise" style="--i:0">
       ${kpi(o.employees, 'Employees', `${o.probation} on probation${o.notice ? ` · ${o.notice} leaving` : ''}`, `${X.base}/employees`)}
       ${kpi(presentTxt, 'Present today', o.workday && o.marked ? `${o.absent} absent · ${o.late} late` : o.workday ? `${o.unmarked} not marked yet` : 'Day off', `${X.base}/attendance`, o.workday && !o.marked ? 'warn' : '')}

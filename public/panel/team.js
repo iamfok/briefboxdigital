@@ -277,9 +277,10 @@ const closeSheet = () => { const s = $('#sheet'); if (s) s.remove(); };
 async function home(main) {
   const m = state.me, e = m.employee, st = m.today_status;
   const stTxt = st.code === 'LV' ? st.label : st.code === 'HO' ? 'Holiday: ' + st.label : st.code === 'WE' ? 'Weekend' : 'Working day';
-  main.innerHTML = `<section class="tm-hero rise"><div><p class="muted">${hello()}</p><h1>${esc(e.name)}</h1><p class="muted">${esc(e.designation || '')}${e.dept ? ' · ' + esc(e.dept) : ''}${m.manager ? ' · reports to ' + esc(m.manager) : ''}</p></div>
-      ${m.checkin.mode === 'app' ? '' : `<div class="tm-status"><span class="muted small">Today, ${esc(D(m.today))}</span><b>${esc(stTxt)}</b><a class="btn primary small" href="#/leave">Apply for leave</a></div>`}</section>
-    ${checkCard()}
+  const app = m.checkin.mode === 'app';
+  main.innerHTML = `<div class="tm-hi"><p class="muted">${hello()}, <b>${esc(e.name.split(' ')[0])}</b></p><span class="muted small">${esc(e.designation || '')}${e.dept ? ' · ' + esc(e.dept) : ''}</span></div>
+    ${app ? checkCard() : `<section class="ci"><div class="ci-clock"><b>${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</b><span>${esc(DW(m.today))}</span></div><div class="ci-body"><div class="ci-state"><b>${esc(stTxt)}</b><span>Your company records attendance in the HR office, so there is no check-in in the app yet.</span></div></div></section>`}
+    ${app ? todayLog() : ''}
     <div id="rolecard"></div>
     ${m.policies_to_ack.length ? `<a class="note warn tm-ack" href="#/policies"><b>Please read and accept:</b> ${m.policies_to_ack.map(p => esc(p.title)).join(', ')}</a>` : ''}
     <div class="tm-sec"><h3>Leave left</h3><a class="small" href="#/leave">Apply for leave</a></div>
@@ -294,6 +295,11 @@ async function home(main) {
   bindCheck(() => home(main));
   roleCard($('#rolecard'));
   $$('[data-t]', main).forEach(c => c.onchange = async () => { try { await api('/tasks/' + c.dataset.t, { method: 'POST', body: { done: c.checked } }); c.closest('li').classList.toggle('done', c.checked); } catch (er) { toast(er.message); } });
+}
+function todayLog() {
+  const L = (state.me.recent || []).filter(x => x.in_time).slice(0, 5);
+  return L.length ? `<section class="hcard tm-recent"><div class="tm-sec" style="margin:0"><h3>Recent attendance</h3><a class="small" href="#/attendance">All</a></div>
+    <table class="tm-tbl"><thead><tr><th>Day</th><th>In</th><th>Out</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(DS(x.date))}</td><td>${to12(x.in_time)}${x.status === 'L' ? ' <span class="warn">late</span>' : ''}</td><td>${x.out_time ? to12(x.out_time) : '–'}${x.early ? ' <span class="bad">early</span>' : ''}</td></tr>`).join('')}</tbody></table></section>` : '';
 }
 const typeName = k => ((state.me.leave_types || []).find(t => t.key === k) || {}).name || k;
 
@@ -333,11 +339,10 @@ async function attendance(main, p) {
     <div class="hhead"><div><h2>Attendance</h2><p class="muted">${app2 ? 'From your check-ins. Something wrong? Tell HR.' : 'As recorded by HR. Days not marked count as present.'}</p></div>
     <div class="row-end mnav"><a class="btn small" href="#/attendance/${addM(m, -1)}" aria-label="Previous month">‹</a><b>${esc(monthName(m))}</b><a class="btn small" href="#/attendance/${addM(m, 1)}" aria-label="Next month">›</a></div></div>
     ${row ? `<div class="hkpis tm-kpis">${[['Work days', row.counts.employed_workdays], ['Present', row.counts.present], ['Late', row.counts.late], ['Absent', row.counts.absent], ['Leave', row.counts.paid_leave + row.counts.unpaid_leave]].map(([l, v]) => `<div class="hk"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    <section class="hcard"><div class="cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dh">${d}</span>`).join('')}${'<span class="d e"></span>'.repeat(first)}
-      ${row.days.map(d => `<div class="d ${d.date > today() && !['LV', 'HO', 'WE'].includes(d.code) ? 'na' : cls(d.code)} ${d.date === today() ? 'today' : ''}" title="${esc(d.label)}"><b>${+d.date.slice(8)}</b><span>${esc(d.date > today() && !['LV', 'HO'].includes(d.code) ? '' : lab(d))}</span></div>`).join('')}</div></section>
+    <section class="hcard" style="margin-top:16px"><h3>In and out</h3>${r.log.filter(x => x.in_time).length ? `<table class="tm-tbl"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>How</th></tr></thead><tbody>${r.log.filter(x => x.in_time).map(x => `<tr><td>${esc(DS(x.date))}</td><td>${to12(x.in_time)}${x.status === 'L' ? ' <span class="warn">late</span>' : ''}</td><td>${x.out_time ? to12(x.out_time) : '–'}</td><td class="muted">${esc({ face: 'Face', manual: 'Manual', field: 'Field', branch: 'Branch visit', device: 'Machine' }[x.method] || (x.source === 'app' ? 'App' : 'HR'))}${x.place ? ' · ' + esc(x.place) : ''}${x.approval === 'pending' ? ' · waiting' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No check-ins this month yet.</p>'}</section>
     ${(state.me.late_days || []).length ? `<section class="hcard" style="margin-top:16px"><h3>Late days</h3><p class="muted small">Late for a good reason? Ask HR to excuse it. If they approve, it does not count as late.</p><ul class="tm-list">${state.me.late_days.map(x => `<li><div><b>${esc(DW(x.date))}</b><small>In at ${to12(x.in_time)}</small></div><div class="r">${x.asked === 'pending' ? pill('Asked', 'warn') : x.asked === 'rejected' ? pill('Not excused', 'bad') : `<button class="btn small" data-late="${x.date}">Ask to excuse</button>`}</div></li>`).join('')}</ul></section>` : ''}
-    ${r.log.filter(x => x.in_time).length ? `<section class="hcard" style="margin-top:16px"><h3>Check-ins</h3><ul class="tm-list">${r.log.filter(x => x.in_time).map(x => `<li><div><b>${esc(DW(x.date))}</b><small>${esc(KIND[x.kind] || (x.source === 'app' ? '' : 'Entered by HR'))}${x.place ? ' · ' + esc(x.place) : ''}${x.note && x.kind !== 'office' ? ' · ' + esc(x.note) : ''}</small></div><div class="r tm-time">${to12(x.in_time)}${x.out_time ? ' – ' + to12(x.out_time) : ''}</div></li>`).join('')}</ul></section>` : ''}`
-    : '<p class="muted" style="margin-top:14px">No attendance for this month.</p>'}`;
+    <section class="hcard" style="margin-top:16px"><h3>Calendar</h3><div class="cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dh">${d}</span>`).join('')}${'<span class="d e"></span>'.repeat(first)}
+      ${row.days.map(d => `<div class="d ${d.date > today() && !['LV', 'HO', 'WE'].includes(d.code) ? 'na' : cls(d.code)} ${d.date === today() ? 'today' : ''}" title="${esc(d.label)}"><b>${+d.date.slice(8)}</b><span>${esc(d.date > today() && !['LV', 'HO'].includes(d.code) ? '' : lab(d))}</span></div>`).join('')}</div></section>`    : '<p class="muted" style="margin-top:14px">No attendance for this month.</p>'}`;
   bindCheck(() => attendance(main, p));
   $$('[data-late]', main).forEach(b => b.onclick = () => {
     document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><form class="sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">Excuse late, ${esc(DW(b.dataset.late))}</h2>

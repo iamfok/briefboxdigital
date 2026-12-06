@@ -384,3 +384,9 @@ fieldset.bloc .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1
 .branded .tm-hero::before { background: var(--accent); }
 .branded .tm-hero, .branded .tm-auth { background: var(--panel); }
 .hcard { box-shadow: none; }
+/* employee app home: greeting line, then attendance first */
+.tm-hi { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 2px 0 14px; }
+.tm-hi p { margin: 0; font-size: 17px; } .tm-hi b { color: var(--ink); }
+.tm-recent { margin-top: 14px; }
+.tm-tbl .warn, .tm-tbl .bad { font-size: 12px; font-weight: 600; margin-left: 4px; }
+.tm-tbl td:first-child, .tm-tbl td:nth-child(2), .tm-tbl td:nth-child(3) { white-space: nowrap; }
