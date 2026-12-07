@@ -14,6 +14,8 @@ function applyBrand(b) {
   state.brand = b;
   document.title = b.app_name || b.company || 'Employee app';
   const c = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '';
+  const c2 = /^#[0-9a-f]{6}$/i.test(b.color2 || '') ? b.color2 : '#ff7a00';
+  app.style.setProperty('--brand-p', c || '#5b2be0'); app.style.setProperty('--brand-s', c2);
   if (c) { document.body.classList.add('branded'); const r = app.style; r.setProperty('--accent', c); r.setProperty('--accent-soft', `color-mix(in srgb, ${c} 12%, #fff)`); r.setProperty('--grad', `linear-gradient(100deg, ${c}, color-mix(in srgb, ${c} 72%, #fff))`); r.setProperty('--data', c);
     let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); } m.content = '#f6f5fb'; }
   const ap = document.querySelector('link[rel=apple-touch-icon]'); if (ap && b.logo) ap.href = b.logo;
@@ -34,12 +36,37 @@ const to12 = t => { if (!/^\d{2}:\d{2}/.test(t || '')) return t || ''; const h =
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; };
 const ICON = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
-  attendance: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/>',
-  leave: '<path d="M4 20c4-1 6-5 8-9m0 0c2 4 4 8 8 9M12 11V3m0 0C9 3 6 5 5 8m7-5c3 0 6 2 7 5"/>',
+  attendance: '<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4M8.5 14.5l2.5 2.5 4.5-5"/>',
+  leave: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   payslips: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
-  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  more: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', chev: '<path d="m9 6 6 6-6 6"/>', chevl: '<path d="m15 6-6 6 6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  early: '<path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h11M10 8l4 4-4 4"/>',
+  calx: '<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4M10 13l4 4M14 13l-4 4"/>',
+  cal: '<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  brief: '<rect x="2" y="7" width="20" height="14" rx="2.5"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  mega: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', no: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+  plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  layers: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/>',
+  swap: '<path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"/>',
+  inf: '<path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4z"/>',
+  chart: '<path d="M5 20V11M10 20V5M15 20v-6M20 20V9"/>',
+  hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+  team: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>',
+  down: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  face: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M9 9h.01M15 9h.01M9 15c1.5 1.5 4.5 1.5 6 0"/>',
 };
-const icon = k => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const icon = (k, n = 22) => `<svg viewBox="0 0 24 24" width="${n}" height="${n}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/team-sw.js', { scope: ON_APP ? '/' : '/team' }).catch(() => {}));
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); state.install = e; const b = $('#inst'); if (b) b.hidden = false; });
@@ -56,14 +83,20 @@ async function route() {
   const p = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (p[0] === 'login') return login();
   if (p[0] === 'invite') return invite(p[1]);
-  try { state.me = await api('/me'); applyBrand({ code: state.me.company.code, company: state.me.company.name, app_name: state.me.company.app_name, color: state.me.company.color, logo: (state.brand || {}).logo || '' });
+  try { state.me = await api('/me'); applyBrand({ code: state.me.company.code, company: state.me.company.name, app_name: state.me.company.app_name, color: state.me.company.color, color2: state.me.company.color2, logo: state.me.company.logo || (state.brand || {}).logo || '', logo_light: state.me.company.logo_light || '' });
     // signed in through the general link: move to the company's own link
     if (!CODE && state.me.company.code) { location.replace(`${appPath(state.me.company.code)}${location.hash || '#/'}`); return; }
   } catch (e) { if (!e.auth) app.innerHTML = `<div class="tm-auth"><form><h1>${esc(appTitle())}</h1><p class="error">${esc(e.message)}</p><a class="btn" href="#/login">Sign in again</a></form></div>`; return; }
+  // the employee reads the privacy notice and agrees once (and again if it changes)
+  if (state.me.needs_consent) {
+    app.innerHTML = '<div class="tm-auth"></div>';
+    if (!(await UI.agreement('employee', { button: 'I agree, continue', cancel: false }))) return;
+    await api('/consent', { method: 'POST', body: {} }); state.me.needs_consent = false;
+  }
   const page = p[0] || 'home';
   shell(page);
   const main = $('#main');
-  try { await ({ home, company, leave, attendance, payslips, payslip, policies, ask, profile, approvals, more, letter }[page] || home)(main, p.slice(1)); }
+  try { await ({ home, company, leave, attendance, payslips, payslip, policies, ask, profile, approvals, more, letter, notices }[page] || home)(main, p.slice(1)); }
   catch (e) { if (!e.auth) main.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
   window.scrollTo(0, 0);
 }
@@ -72,7 +105,8 @@ function login() {
     ${field('Work email', 'email', '', { type: 'email', attrs: 'required autocomplete="email" inputmode="email"' })}${field('Password', 'password', '', { type: 'password', attrs: 'required autocomplete="current-password"' })}
     <span class="error" id="err" role="alert"></span><button class="btn primary big">Sign in</button><p class="muted small">No password yet? Open the link in the email HR sent you. Forgot it? Ask HR to send a new invite.</p></form></div>`;
   const f = $('form', app);
-  f.onsubmit = async ev => { ev.preventDefault(); $('#err').textContent = ''; await busy($('button', f), async () => { try { await api('/login', { method: 'POST', body: Object.fromEntries(new FormData(f)), noAuthRedirect: true }); location.hash = '#/'; } catch (e) { $('#err').textContent = e.message; } }); };
+  UI.human(f);
+  f.onsubmit = async ev => { ev.preventDefault(); $('#err').textContent = ''; await busy($('button.primary', f), async () => { try { await api('/login', { method: 'POST', body: { ...Object.fromEntries(new FormData(f)), ...UI.humanData(f) }, noAuthRedirect: true }); location.hash = '#/'; } catch (e) { $('#err').textContent = e.message; } }); };
 }
 async function invite(token) {
   let x; try { x = await api('/invite/' + token, { noAuthRedirect: true }); if (!CODE && x.code) { location.replace(`${appPath(x.code)}#/invite/${token}`); return; } } catch (e) { app.innerHTML = `<div class="tm-auth"><form><h1>Link expired</h1><p class="error">${esc(e.message)}</p><a class="btn" href="#/login">Sign in</a></form></div>`; return; }
@@ -83,19 +117,32 @@ async function invite(token) {
   f.onsubmit = async ev => { ev.preventDefault(); $('#err').textContent = ''; await busy($('button', f), async () => { try { await api('/invite/' + token, { method: 'POST', body: { password: f.elements.password.value }, noAuthRedirect: true }); location.hash = '#/'; } catch (e) { $('#err').textContent = e.message; } }); };
 }
 function shell(page) {
-  const m = state.me;
-  const top = [['home', 'Home'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['payslips', 'Payslips'], ['policies', 'Policies'], ['ask', 'Ask HR'], ['profile', 'My profile']];
-  if (m.is_manager) top.splice(3, 0, ['approvals', 'My team']);
-  if (m.role === 'management') top.splice(1, 0, ['company', 'Company']);
-  const tabs = m.role === 'management' ? [['home', 'Home'], ['company', 'Company'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['more', 'More']] : [['home', 'Home'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['payslips', 'Payslips'], ['more', 'More']];
-  const curTab = ['payslip'].includes(page) ? (m.role === 'management' ? 'more' : 'payslips') : ['policies', 'ask', 'profile', 'approvals', 'letter'].includes(page) || (page === 'payslips' && m.role === 'management') ? 'more' : page;
-  const badge = m.pending_approvals ? `<span class="n">${m.pending_approvals}</span>` : '';
-  app.innerHTML = `<div class="tm"><header class="tm-top"><span class="co">${brandMark() || esc(appTitle())}</span>
-    <nav aria-label="App">${top.map(([k, l]) => `<a href="#/${k === 'home' ? '' : k}" ${k === page || (page === 'payslip' && k === 'payslips') ? 'aria-current="page"' : ''}>${l}${k === 'approvals' ? badge : ''}</a>`).join('')}<a href="#" class="out">Sign out</a></nav>
-    <a class="tm-me" href="#/profile" aria-label="My profile">${esc(m.employee.name.split(' ').map(x => x[0]).slice(0, 2).join(''))}</a></header>
-    <main id="main"></main>
-    <nav class="tm-tabs" aria-label="App">${tabs.map(([k, l]) => `<a href="#/${k === 'home' ? '' : k}" ${k === curTab ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span>${k === 'more' ? badge : ''}</a>`).join('')}</nav></div>`;
-  $$('.out', app).forEach(a => a.onclick = signOut);
+  const m = state.me, tabs = [['home', 'Home'], ['attendance', 'Attendance'], ['leave', 'Leave'], ['more', 'More']];
+  const cur = tabs.some(t => t[0] === page) ? page : 'more';
+  const initials = esc(m.employee.name.split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase());
+  document.body.classList.add('tapp');
+  app.innerHTML = `<div class="ta"><i class="ta-glow" aria-hidden="true"></i>
+    <header class="ta-top"><a class="ta-logo" href="#/">${brandMark() || `<b>${esc(appTitle())}</b>`}</a>
+      <div class="ta-acts0"><button type="button" class="ta-bell" id="bell" aria-label="Notifications">${icon('bell', 24)}<i id="bdot" hidden></i></button>
+      <a class="ta-av" href="#/profile" aria-label="My profile">${m.employee.photo ? `<img src="/api/team/files/${m.employee.photo}" alt="">` : initials}</a></div></header>
+    <main id="main" class="ta-main"></main>
+    <nav class="ta-nav" aria-label="App">${tabs.map(([k, l]) => `<a href="#/${k === 'home' ? '' : k}" ${k === cur ? 'aria-current="page"' : ''}>${icon(k, 24)}<span>${l}</span>${k === 'more' && m.pending_approvals ? `<i class="n">${m.pending_approvals}</i>` : ''}</a>`).join('')}</nav></div>`;
+  $('#bell').onclick = bellSheet;
+  bellDot();
+}
+const seenKey = () => 'hrn-seen-' + (CODE || 'x');
+async function bellDot() {
+  try { const r = await api('/notifications'); state.notes = r.items; const seen = +localStorage.getItem(seenKey()) || 0; const d = $('#bdot'); if (d) d.hidden = !r.items.some(x => x.sticky || x.at > seen); } catch (e) {}
+}
+async function bellSheet() {
+  const items = state.notes || (await api('/notifications')).items;
+  try { localStorage.setItem(seenKey(), String(Date.now())); } catch (e) {}
+  const d = $('#bdot'); if (d) d.hidden = !items.some(x => x.sticky);
+  const ic = { notice: 'mega', good: 'ok', bad: 'no', pay: 'payslips', todo: 'team' };
+  document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><div class="sheet ta-sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">Notifications</h2>
+    ${items.length ? `<ul class="ta-notes">${items.map(x => `<li><a href="${esc(x.link || '#/')}"><span class="ta-ic ${esc(x.kind)}">${icon(ic[x.kind] || 'bell', 20)}</span><div><b>${esc(x.title)}</b><small>${esc(x.body || '')}${x.at && !x.sticky ? ' · ' + esc(fmtDate(x.at)) : ''}</small></div></a></li>`).join('')}</ul>` : '<p class="muted">Nothing new. Leave answers, notices and payslips show up here.</p>'}
+    <div class="row"><button type="button" class="btn" id="shx">Close</button></div></div></div>`);
+  $('#shx').onclick = closeSheet; $('#sheet').onclick = e => { if (e.target.id === 'sheet' || e.target.closest('a')) closeSheet(); };
 }
 async function signOut(ev) { if (ev) ev.preventDefault(); try { await api('/logout', { method: 'POST' }); } catch (e) {} location.hash = '#/login'; }
 
@@ -196,27 +243,6 @@ async function setupFace(after) {
   try { await api('/face', { method: 'POST', body: { descriptors: x.descriptors, selfie: x.photo } }); toast('Face saved. You can give attendance now.'); state.me = await api('/me'); after(); }
   catch (e) { toast(e.message); }
 }
-function checkCard() {
-  const m = state.me, c = m.checkin, st = m.today_status, r = c.rec;
-  if (c.mode !== 'app') return '';
-  const off = ['HO', 'WE'].includes(st.code), lv = st.code === 'LV' && !/half/i.test(st.label), needFace = c.face && !c.my_face;
-  const where = (c.my_offices || []).length === 1 ? c.my_offices[0] : null;
-  const alt = (k) => `${c.allow_field ? `<button class="btn" data-k="field" data-w="${k}">Field</button>` : ''}${k === 'in' && c.allow_branch ? '<button class="btn" data-k="branch" data-w="in">Branch visit</button>' : ''}${c.manual ? `<button class="btn" data-k="manual" data-w="${k}">Manual</button>` : ''}`;
-  let body;
-  if (r && r.out_time) body = `<div class="ci-state done"><b>Done for today</b><span>${to12(r.in_time)} – ${to12(r.out_time)}${r.status === 'L' ? ' · ' + pill('Late', 'warn') : ''}${r.out_time < c.office_end && !off ? ' · ' + pill('Left early', 'bad') : ''}${r.out_approval === 'pending' ? ' · ' + pill('Out waiting approval', 'warn') : ''}</span></div>`;
-  else if (r && r.in_time) body = `<div class="ci-state in"><b>In at ${to12(r.in_time)}</b><span>${esc(KIND[r.kind] || '')}${r.place ? ' · ' + esc(r.place) : ''}${r.status === 'L' ? ' · ' + pill('Late', 'warn') : ''}${r.approval === 'pending' ? ' · ' + pill('Waiting approval', 'warn') : r.approval === 'rejected' ? ' · ' + pill('Not approved', 'bad') : ''}</span></div>
-      ${needFace ? '<button class="btn big" id="fsetup">Set up face</button>' : `<button class="btn primary big ci-btn" data-k="${c.face ? 'face' : 'tap'}" data-w="out">${c.face ? 'Check out with face' : 'Check out'}</button>`}
-      <div class="ci-alt">${alt('out')}</div>
-      <p class="muted small ci-rule">Office ends at ${to12(c.office_end)}. Checking out earlier shows as “left early”.</p>`;
-  else if (lv) body = `<div class="ci-state"><b>You are on leave today</b><span>${esc(st.label)}</span></div>`;
-  else if (needFace) body = `<div class="ci-state"><b>Set up your face first</b><span>One time, about 20 seconds. After that you check in and out with your face.</span></div>
-      <button class="btn primary big" id="fsetup">Set up face</button><div class="ci-alt">${alt('in')}</div>`;
-  else body = `<div class="ci-state"><b>${off ? (st.code === 'HO' ? 'Holiday: ' + esc(st.label) : 'Weekend') : 'Not checked in yet'}</b><span>Office ${to12(c.office_start)} – ${to12(c.office_end)}${c.late_after_min ? ` · late after ${to12(addHM(c.office_start, c.late_after_min))}` : ''}</span></div>
-      <button class="btn primary big ci-btn" data-k="${c.face ? 'face' : 'tap'}" data-w="in">${c.face ? 'Check in with face' : 'Check in'}</button>
-      <div class="ci-alt">${alt('in')}</div>
-      <p class="muted small ci-rule">${c.face ? 'Face check works only inside ' + (where ? `${esc(where.name)} (${where.radius} m)` : 'your office') + '. Outside, use Field. ' : ''}Your location is saved with every attendance.</p>`;
-  return `<section class="ci" id="ci"><div class="ci-clock"><b id="clock">${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</b><span>${esc(DW(m.today))}</span></div><div class="ci-body">${body}</div><div id="cimsg" role="alert"></div></section>`;
-}
 const addHM = (t, mins) => { const [h, m] = t.split(':').map(Number), x = h * 60 + m + mins; return `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
 function bindCheck(after) {
   const ci = $('#ci'); if (!ci) return;
@@ -274,83 +300,127 @@ function bindCheck(after) {
 const closeSheet = () => { const s = $('#sheet'); if (s) s.remove(); };
 
 // ---------------------------------------------------------------- pages
+// Home: greeting, the two main actions (attendance, leave), this month, leave left, notices.
+const stat = (ic, tone, v, l) => `<div class="ta-st"><span class="ta-ic ${tone}">${icon(ic, 24)}</span><b>${v}</b><span>${l}</span></div>`;
+function attAction() {
+  const m = state.me, c = m.checkin, r = c.rec, st = m.today_status;
+  if (c.mode !== 'app') return { attr: 'href="#/attendance"', sub: 'Recorded by HR' };
+  if (st.code === 'LV' && !/half/i.test(st.label)) return { attr: 'href="#/attendance"', sub: 'On leave today' };
+  if (c.face && !c.my_face) return { attr: 'id="fsetup" role="button" tabindex="0"', sub: 'Set up your face first' };
+  if (r && r.out_time) return { attr: 'href="#/attendance"', sub: `Done · ${to12(r.in_time)} – ${to12(r.out_time)}` };
+  if (r && r.in_time) return { attr: `data-k="${c.face ? 'face' : 'tap'}" data-w="out" role="button" tabindex="0"`, sub: `In at ${to12(r.in_time)} · tap to check out` };
+  return { attr: `data-k="${c.face ? 'face' : 'tap'}" data-w="in" role="button" tabindex="0"`, sub: 'Tap to check in' };
+}
 async function home(main) {
-  const m = state.me, e = m.employee, st = m.today_status;
-  const stTxt = st.code === 'LV' ? st.label : st.code === 'HO' ? 'Holiday: ' + st.label : st.code === 'WE' ? 'Weekend' : 'Working day';
-  const app = m.checkin.mode === 'app';
-  main.innerHTML = `<div class="tm-hi"><p class="muted">${hello()}, <b>${esc(e.name.split(' ')[0])}</b></p><span class="muted small">${esc(e.designation || '')}${e.dept ? ' · ' + esc(e.dept) : ''}</span></div>
-    ${app ? checkCard() : `<section class="ci"><div class="ci-clock"><b>${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</b><span>${esc(DW(m.today))}</span></div><div class="ci-body"><div class="ci-state"><b>${esc(stTxt)}</b><span>Your company records attendance in the HR office, so there is no check-in in the app yet.</span></div></div></section>`}
-    ${app ? todayLog() : ''}
-    <div id="rolecard"></div>
+  const m = state.me, e = m.employee, A = attAction(), mo = today().slice(0, 7);
+  const bal = m.balances.filter(b => b.kind !== 'alternate' && b.kind !== 'roster').slice(0, 4), tones = ['p', 'g', 's', 'n'];
+  main.innerHTML = `<section class="ta-hi"><p>${hello()},</p><h1>${esc(e.name.split(' ')[0])} <span aria-hidden="true">👋</span></h1><p class="muted">${m.checkin.mode === 'app' && m.checkin.rec && m.checkin.rec.in_time ? 'Have a productive day!' : esc(DW(m.today))}</p></section>
+    <section id="ci"><div class="ta-acts">
+      <a class="ta-act a1" ${A.attr}><span class="ta-aic">${icon('attendance', 26)}</span><span><b>Attendance</b><small>${esc(A.sub)}</small></span><i class="ta-arr">${icon('arrow', 20)}</i></a>
+      <a class="ta-act a2" href="#/leave/apply"><span class="ta-aic">${icon('leave', 26)}</span><span><b>Leave</b><small>Apply for leave</small></span><i class="ta-arr">${icon('arrow', 20)}</i></a>
+    </div><div id="cimsg" role="alert"></div></section>
     ${m.policies_to_ack.length ? `<a class="note warn tm-ack" href="#/policies"><b>Please read and accept:</b> ${m.policies_to_ack.map(p => esc(p.title)).join(', ')}</a>` : ''}
-    <div class="tm-sec"><h3>Leave left</h3><a class="small" href="#/leave">Apply for leave</a></div>
-    <div class="hbal">${m.balances.map(b => `<div class="hk"><span>${esc(b.name)}</span><b>${b.left == null ? '∞' : b.left}</b><small>${b.kind === 'alternate' || b.kind === 'roster' ? `${b.entitled} earned` : b.entitled == null ? 'no fixed limit' : 'of ' + b.entitled + ' days'}${b.pending ? ` · ${b.pending} waiting` : ''}</small></div>`).join('')}</div>
-    <div class="tm-grid">
-      <section class="hcard"><h3>Notices</h3>${m.notices.length ? `<ul class="hnotes">${m.notices.map(n => `<li><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small>${fmtDate(n.created_at)}</small></li>`).join('')}</ul>` : '<p class="muted">No notices.</p>'}</section>
-      <div style="display:grid;gap:16px">
-        ${m.tasks.length ? `<section class="hcard"><h3>Your to-do</h3><ul class="htasks">${m.tasks.map(t => `<li class="${t.done_at ? 'done' : ''}"><label><input type="checkbox" data-t="${t.id}" ${t.done_at ? 'checked' : ''}> ${esc(t.title)}</label></li>`).join('')}</ul></section>` : ''}
-        <section class="hcard"><h3>Your upcoming leave</h3>${m.upcoming_leave.length ? `<ul class="hlist">${m.upcoming_leave.map(l => `<li><span class="hdate">${esc(DS(l.start_date))}</span><div>${esc(typeName(l.type))} · ${l.half ? 'half day' : l.days + ' day' + (l.days === 1 ? '' : 's')}</div>${pill(...LV[l.status])}</li>`).join('')}</ul>` : '<p class="muted">None planned.</p>'}</section>
-        <section class="hcard"><h3>Holidays</h3>${m.holidays.length ? `<ul class="hlist">${m.holidays.map(h => `<li><span class="hdate">${esc(DS(h.date))}</span><div>${esc(h.name)}</div></li>`).join('')}</ul>` : '<p class="muted">No upcoming holidays.</p>'}</section>
-      </div></div>`;
+    <div id="rolecard"></div>
+    <section class="ta-card"><div class="ta-ch"><h3>${icon('chart', 22)} This month</h3><a href="#/attendance">View details ${icon('arrow', 16)}</a></div><div class="ta-stats" id="mstats">${stat('attendance', 'p', '…', 'Present')}${stat('clock', 'g', '…', 'Late')}${stat('early', 's', '…', 'Left early')}${stat('calx', 'n', '…', 'Leave')}</div></section>
+    <section class="ta-card"><div class="ta-ch"><h3>${icon('brief', 22)} Leave left</h3><a href="#/leave">View all ${icon('arrow', 16)}</a></div>
+      <div class="ta-lsum">${bal.map((b, k) => `<div class="${tones[k]}"><b>${b.left == null ? '∞' : b.left}</b><span>${esc(b.name)}</span></div>`).join('')}</div></section>
+    <div class="ta-minis">
+      <a class="ta-mini" href="#/notices"><span class="ta-ic p">${icon('mega', 22)}</span><div><b>Notices</b><small>${m.notices.length ? esc(m.notices[0].title) : 'No new notices'}</small></div>${icon('chev', 18)}</a>
+      <a class="ta-mini" href="#/leave"><span class="ta-ic s">${icon('cal', 22)}</span><div><b>Upcoming leave</b><small>${m.upcoming_leave.length ? `${esc(typeName(m.upcoming_leave[0].type))}, ${esc(DS(m.upcoming_leave[0].start_date))}` : 'None planned'}</small></div>${icon('chev', 18)}</a>
+    </div>
+    ${m.tasks.filter(t => !t.done_at).length ? `<section class="ta-card"><div class="ta-ch"><h3>To do</h3></div><ul class="htasks">${m.tasks.map(t => `<li class="${t.done_at ? 'done' : ''}"><label><input type="checkbox" data-t="${t.id}" ${t.done_at ? 'checked' : ''}> ${esc(t.title)}</label></li>`).join('')}</ul></section>` : ''}`;
   bindCheck(() => home(main));
+  const fs = $('#fsetup'); if (fs) fs.onkeydown = ev => { if (ev.key === 'Enter') fs.click(); };
+  $$('.ta-act[data-k]', main).forEach(a => a.onkeydown = ev => { if (ev.key === 'Enter') a.click(); });
   roleCard($('#rolecard'));
   $$('[data-t]', main).forEach(c => c.onchange = async () => { try { await api('/tasks/' + c.dataset.t, { method: 'POST', body: { done: c.checked } }); c.closest('li').classList.toggle('done', c.checked); } catch (er) { toast(er.message); } });
-}
-function todayLog() {
-  const L = (state.me.recent || []).filter(x => x.in_time).slice(0, 5);
-  return L.length ? `<section class="hcard tm-recent"><div class="tm-sec" style="margin:0"><h3>Recent attendance</h3><a class="small" href="#/attendance">All</a></div>
-    <table class="tm-tbl"><thead><tr><th>Day</th><th>In</th><th>Out</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(DS(x.date))}</td><td>${to12(x.in_time)}${x.status === 'L' ? ' <span class="warn">late</span>' : ''}</td><td>${x.out_time ? to12(x.out_time) : '–'}${x.early ? ' <span class="bad">early</span>' : ''}</td></tr>`).join('')}</tbody></table></section>` : '';
+  try { const r = await api('/attendance?month=' + mo), row = r.rows[0]; if (row && $('#mstats')) { const c = row.counts;
+    $('#mstats').innerHTML = stat('attendance', 'p', c.present, 'Present') + stat('clock', 'g', c.late, 'Late') + stat('early', 's', c.early || 0, 'Left early') + stat('calx', 'n', c.paid_leave + c.unpaid_leave, 'Leave'); } } catch (er) {}
 }
 const typeName = k => ((state.me.leave_types || []).find(t => t.key === k) || {}).name || k;
+async function notices(main) {
+  const r = await api('/notices');
+  main.innerHTML = `<section class="ta-title"><h1>Notices</h1><p class="muted">News and announcements from HR.</p></section>
+    ${r.notices.length ? r.notices.map(n => `<section class="ta-card"><div class="ta-ch"><h3>${esc(n.title)}</h3><small class="muted">${esc(fmtDate(n.created_at))}</small></div><p class="ta-body">${esc(n.body)}</p></section>`).join('') : '<section class="ta-card"><p class="muted">No notices yet.</p></section>'}`;
+}
 
-async function leave(main) {
-  const r = await api('/leaves');
-  main.innerHTML = `<div class="hhead"><div><h2>Leave</h2><p class="muted">Your request goes to ${esc(state.me.manager || 'HR')} for approval. You get an email with the answer.</p></div></div>
-    <div class="hbal" style="margin-top:14px">${r.balances.map(b => `<div class="hk"><span>${esc(b.name)}</span><b>${b.left == null ? '∞' : b.left}</b><small>${b.kind === 'alternate' || b.kind === 'roster' ? `${b.entitled} earned this year` : b.entitled == null ? 'no fixed limit' : `of ${b.entitled}`} · ${b.used} used${b.pending ? ` · ${b.pending} waiting` : ''}</small></div>`).join('')}</div>
-    <div class="tm-grid rev">
-      <section class="hcard"><h3>Apply for leave</h3><form id="lf" class="hform stack">
-        <label class="field"><span class="lab">Type</span><select name="type">${r.types.map(t => `<option value="${esc(t.key)}">${esc(t.name)}</option>`).join('')}</select></label>
-        <div class="seg2" role="radiogroup" aria-label="Length"><label><input type="radio" name="len" value="full" checked><span>Full day(s)</span></label><label><input type="radio" name="len" value="half"><span>Half day</span></label></div>
-        <div class="grid2">${field('From', 'start_date', today(), { type: 'date' })}<div id="tow">${field('To', 'end_date', today(), { type: 'date' })}</div></div>
-        <p class="muted small" id="lcount"></p>
-        ${area('Reason', 'reason', '')}
-        <span class="error" id="lErr" role="alert"></span><button class="btn primary big">Send request</button></form></section>
-      <section class="hcard"><h3>Your requests</h3>${r.leaves.length ? `<ul class="tm-list">${r.leaves.map(l => `<li><div><b>${esc(typeName(l.type))}</b> · ${l.half ? 'half day' : l.days + ' day' + (l.days === 1 ? '' : 's')}<small>${esc(DS(l.start_date))}${l.end_date !== l.start_date ? ' – ' + esc(D(l.end_date)) : ', ' + l.start_date.slice(0, 4)}${l.note ? ' · ' + esc(l.note) : ''}</small></div>
-        <div class="r">${pill(...LV[l.status])}${l.status === 'pending' ? `<button class="btn small ghost" data-c="${l.id}">Cancel</button>` : ''}</div></li>`).join('')}</ul>` : '<p class="muted">No requests yet.</p>'}</section></div>`;
-  const f = $('#lf'), half = () => f.elements.len.value === 'half';
-  const upd = () => {
-    $('#tow').hidden = half(); if (half()) f.elements.end_date.value = f.elements.start_date.value;
-    if (f.elements.end_date.value < f.elements.start_date.value) f.elements.end_date.value = f.elements.start_date.value;
-    const n = half() ? 0.5 : Math.round((Date.parse(f.elements.end_date.value) - Date.parse(f.elements.start_date.value)) / 864e5) + 1;
-    $('#lcount').textContent = n > 0 ? (half() ? 'Counts as 0.5 day.' : `${n} calendar day${n === 1 ? '' : 's'}; weekends and holidays are not counted.`) : '';
+const LVIC = { annual: ['cal', 'p'], sick: ['plus', 'g'], casual: ['brief', 's'], unpaid: ['inf', 'n'] };
+async function leave(main, p) {
+  const r = await api('/leaves'), m = state.me;
+  const icFor = b => b.kind === 'roster' ? ['layers', 'g'] : b.kind === 'alternate' ? ['swap', 'p'] : LVIC[b.key] || (/sick/i.test(b.name) ? LVIC.sick : /casual/i.test(b.name) ? LVIC.casual : /unpaid/i.test(b.name) ? LVIC.unpaid : LVIC.annual);
+  main.innerHTML = `<section class="ta-title"><h1>Leave</h1><p class="muted">Apply for leave and check your balance. Requests go to ${esc(m.manager || 'HR')}.</p></section>
+    <div class="ta-btns"><button type="button" class="ta-btn" id="lapply">${icon('send', 20)} Apply for leave</button><button type="button" class="ta-btn ghost" id="llate">${icon('clock', 20)} Late apply</button></div>
+    <div class="ta-bal">${r.balances.map(b => { const [ic, t] = icFor(b); return `<div class="ta-bc"><span class="ta-ic ${t}">${icon(ic, 24)}</span><div><b>${b.left == null ? '∞' : b.left}</b><span>${esc(b.name)}</span><small>${b.kind === 'alternate' || b.kind === 'roster' ? `${b.entitled} earned` : b.entitled == null ? 'no fixed limit' : `of ${b.entitled} days`}${b.pending ? ` · ${b.pending} waiting` : ''}</small></div></div>`; }).join('')}</div>
+    <section class="ta-card"><div class="ta-ch"><h3>${icon('hist', 22)} Leave history</h3></div>
+      ${r.leaves.length ? `<ul class="ta-hist">${r.leaves.map(l => `<li><span class="ta-pill ${l.status}">${esc((LV[l.status] || [l.status])[0])}</span><div><b>${esc(typeName(l.type))}</b><small>${icon('cal', 14)} ${esc(DS(l.start_date))}${l.end_date !== l.start_date ? ' – ' + esc(DS(l.end_date)) : ''}${l.half ? ' · half day' : ` · ${l.days} day${l.days === 1 ? '' : 's'}`}</small></div>${l.status === 'pending' ? `<button class="btn small ghost" data-c="${l.id}">Cancel</button>` : ''}</li>`).join('')}</ul>` : '<p class="muted">No leave requests yet.</p>'}</section>`;
+  const applySheet = () => {
+    document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><form class="sheet ta-sheet" id="lf" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">Apply for leave</h2>
+      <label class="field"><span class="lab">Type</span><select name="type">${r.types.map(t => `<option value="${esc(t.key)}">${esc(t.name)}</option>`).join('')}</select></label>
+      <div class="seg2" role="radiogroup" aria-label="Length"><label><input type="radio" name="len" value="full" checked><span>Full day(s)</span></label><label><input type="radio" name="len" value="half"><span>Half day</span></label></div>
+      <div class="grid2">${field('From', 'start_date', today(), { type: 'date' })}<div id="tow">${field('To', 'end_date', today(), { type: 'date' })}</div></div>
+      <p class="muted small" id="lcount"></p>${area('Reason', 'reason', '')}
+      <span class="error" id="lErr" role="alert"></span><div class="row"><button type="button" class="btn" id="shx">Cancel</button><button class="btn primary">Send request</button></div></form></div>`);
+    const f = $('#lf'), half = () => f.elements.len.value === 'half';
+    const upd = () => { $('#tow').hidden = half(); if (half()) f.elements.end_date.value = f.elements.start_date.value;
+      if (f.elements.end_date.value < f.elements.start_date.value) f.elements.end_date.value = f.elements.start_date.value;
+      const n = half() ? 0.5 : Math.round((Date.parse(f.elements.end_date.value) - Date.parse(f.elements.start_date.value)) / 864e5) + 1;
+      $('#lcount').textContent = n > 0 ? (half() ? 'Counts as 0.5 day.' : `${n} calendar day${n === 1 ? '' : 's'}; weekends and holidays are not counted.`) : ''; };
+    f.addEventListener('change', upd); f.addEventListener('input', upd); upd();
+    $('#shx').onclick = closeSheet;
+    f.onsubmit = async ev => { ev.preventDefault(); const v = Object.fromEntries(new FormData(f)); v.half = v.len === 'half'; delete v.len; if (v.half) v.end_date = v.start_date;
+      await busy($('button.primary', f), async () => { try { await api('/leaves', { method: 'POST', body: v }); closeSheet(); toast('Request sent'); state.me = await api('/me'); location.hash = '#/leave'; leave(main, []); } catch (e) { $('#lErr').textContent = e.message; } }); };
   };
-  f.addEventListener('change', upd); f.addEventListener('input', upd); upd();
-  f.onsubmit = async ev => { ev.preventDefault(); const v = Object.fromEntries(new FormData(f)); v.half = v.len === 'half'; delete v.len; if (v.half) v.end_date = v.start_date;
-    await busy($('#lf button.primary'), async () => { try { await api('/leaves', { method: 'POST', body: v }); toast('Request sent'); state.me = await api('/me'); leave(main); } catch (e) { $('#lErr').textContent = e.message; } }); };
-  $$('[data-c]', main).forEach(b => b.onclick = async () => { if (!confirm('Cancel this request?')) return; await api('/leaves/' + b.dataset.c, { method: 'DELETE' }); leave(main); });
+  const lateSheet = () => {
+    const L = (m.late_days || []);
+    document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><form class="sheet ta-sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">Late apply</h2>
+      <p class="muted small">Late for a good reason? Ask HR to excuse it. If approved, the day is not counted as late.</p>
+      ${L.filter(x => !x.asked).length ? `<label class="field"><span class="lab">Late day</span><select name="date">${L.filter(x => !x.asked).map(x => `<option value="${x.date}">${esc(DW(x.date))}, in at ${to12(x.in_time)}</option>`).join('')}</select></label>${area('Reason', 'reason', '', { ph: 'e.g. Road blocked, doctor visit' })}` : '<p class="muted">You have no late days to excuse in the last 30 days.</p>'}
+      ${L.filter(x => x.asked).length ? `<ul class="ta-hist">${L.filter(x => x.asked).map(x => `<li><span class="ta-pill ${x.asked === 'pending' ? 'pending' : x.asked}">${x.asked === 'pending' ? 'Waiting' : x.asked === 'approved' ? 'Excused' : 'Not excused'}</span><div><b>${esc(DW(x.date))}</b><small>In at ${to12(x.in_time)}</small></div></li>`).join('')}</ul>` : ''}
+      <span class="error" id="shmsg" role="alert"></span><div class="row"><button type="button" class="btn" id="shx">Close</button>${L.filter(x => !x.asked).length ? '<button class="btn primary">Send to HR</button>' : ''}</div></form></div>`);
+    const f = $('#sheet form'); $('#shx').onclick = closeSheet;
+    f.onsubmit = ev => { ev.preventDefault(); busy($('button.primary', f), async () => { try { await api('/late', { method: 'POST', body: { date: f.elements.date.value, reason: f.elements.reason.value } }); closeSheet(); toast('Sent to HR'); state.me = await api('/me'); } catch (e) { $('#shmsg').textContent = e.message; } }); };
+  };
+  $('#lapply').onclick = applySheet; $('#llate').onclick = lateSheet;
+  if ((p || [])[0] === 'apply') applySheet();
+  $$('[data-c]', main).forEach(b => b.onclick = async () => { if (!confirm('Cancel this request?')) return; await api('/leaves/' + b.dataset.c, { method: 'DELETE' }); state.me = await api('/me'); leave(main, []); });
+}
+// Attendance: this month, today's in/out with the buttons, every in and out, calendar, work hours.
+const hm = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+function todayCard() {
+  const m = state.me, c = m.checkin, r = c.rec, st = m.today_status, off = ['HO', 'WE'].includes(st.code), lv = st.code === 'LV' && !/half/i.test(st.label), needFace = c.face && !c.my_face;
+  const alt = w => `${c.allow_field ? `<button class="btn small" data-k="field" data-w="${w}">${icon('pin', 16)} Field</button>` : ''}${w === 'in' && c.allow_branch ? `<button class="btn small" data-k="branch" data-w="in">Branch visit</button>` : ''}${c.manual ? `<button class="btn small" data-k="manual" data-w="${w}">Manual</button>` : ''}`;
+  let action = '';
+  if (c.mode !== 'app') action = '<p class="muted small">Your company records attendance in the HR office.</p>';
+  else if (lv) action = '<p class="muted small">You are on leave today.</p>';
+  else if (needFace) action = `<button class="ta-btn wide" id="fsetup">${icon('face', 20)} Set up face (one time)</button><div class="ta-alt">${alt('in')}</div>`;
+  else if (!r || !r.in_time) action = `<button class="ta-btn wide" data-k="${c.face ? 'face' : 'tap'}" data-w="in">${icon('face', 20)} ${c.face ? 'Check in with face' : 'Check in'}</button><div class="ta-alt">${alt('in')}</div>`;
+  else if (!r.out_time) action = `<button class="ta-btn wide dark" data-k="${c.face ? 'face' : 'tap'}" data-w="out">${icon('out', 20)} ${c.face ? 'Check out with face' : 'Check out'}</button><div class="ta-alt">${alt('out')}</div>`;
+  const inTxt = r && r.in_time ? to12(r.in_time) : '--', outTxt = r && r.out_time ? to12(r.out_time) : '--';
+  return `<section class="ta-card ta-today" id="ci"><div class="ta-ch"><h3><span class="ta-dot ${r && r.in_time ? 'g' : ''}">${icon('ok', 20)}</span> Today’s status</h3><small class="muted">${esc(DW(m.today))}</small></div>
+    <div class="ta-io"><div class="${r && r.in_time ? 'on' : ''}"><span class="ta-ic g">${icon('ok', 20)}</span><div><b>${r && r.in_time ? 'Checked in' : 'Not checked in'}</b><small>${inTxt}${r && r.status === 'L' && !off ? ' · late' : ''}${r && r.approval === 'pending' ? ' · waiting approval' : ''}</small></div></div>
+      <div class="${r && r.out_time ? 'on' : ''}"><span class="ta-ic p">${icon('clock', 20)}</span><div><b>${r && r.out_time ? 'Checked out' : 'Check-out'}</b><small>${r && r.in_time && !r.out_time ? 'pending' : outTxt}${r && r.out_time && r.out_time < c.office_end && !off ? ' · left early' : ''}</small></div></div></div>
+    ${c.mode === 'app' ? `<p class="muted small ta-rule">Office ${to12(c.office_start)} – ${to12(c.office_end)}${c.late_after_min ? `, late after ${to12(addHM(c.office_start, c.late_after_min))}` : ''}. ${c.face ? 'Face check works only at your office; outside, use Field.' : ''}</p>` : ''}
+    ${action}<div id="cimsg" role="alert"></div></section>`;
 }
 async function attendance(main, p) {
-  const m = /^\d{4}-\d{2}$/.test(p[0] || '') ? p[0] : today().slice(0, 7);
-  const r = await api('/attendance?month=' + m), row = r.rows[0], app2 = r.mode === 'app';
-  const cls = c => ({ P: 'p', L: 'l', H: 'h', A: 'a', LV: 'lv', HO: 'ho', WE: 'we', '-': 'na', '': app2 ? 'na' : 'p' }[c] || '');
-  const lab = d => ({ P: 'Present', L: 'Late', H: 'Half', A: 'Absent', WE: '', '-': '', '': !app2 && d.date <= today() ? 'Present' : '' }[d.code] ?? d.label);
-  const first = new Date(m + '-01T00:00:00Z').getUTCDay();
-  main.innerHTML = `${state.me.checkin.mode === 'app' && m === today().slice(0, 7) ? checkCard() : ''}
-    <div class="hhead"><div><h2>Attendance</h2><p class="muted">${app2 ? 'From your check-ins. Something wrong? Tell HR.' : 'As recorded by HR. Days not marked count as present.'}</p></div>
-    <div class="row-end mnav"><a class="btn small" href="#/attendance/${addM(m, -1)}" aria-label="Previous month">‹</a><b>${esc(monthName(m))}</b><a class="btn small" href="#/attendance/${addM(m, 1)}" aria-label="Next month">›</a></div></div>
-    ${row ? `<div class="hkpis tm-kpis">${[['Work days', row.counts.employed_workdays], ['Present', row.counts.present], ['Late', row.counts.late], ['Absent', row.counts.absent], ['Leave', row.counts.paid_leave + row.counts.unpaid_leave]].map(([l, v]) => `<div class="hk"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
-    <section class="hcard" style="margin-top:16px"><h3>In and out</h3>${r.log.filter(x => x.in_time).length ? `<table class="tm-tbl"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>How</th></tr></thead><tbody>${r.log.filter(x => x.in_time).map(x => `<tr><td>${esc(DS(x.date))}</td><td>${to12(x.in_time)}${x.status === 'L' ? ' <span class="warn">late</span>' : ''}</td><td>${x.out_time ? to12(x.out_time) : '–'}</td><td class="muted">${esc({ face: 'Face', manual: 'Manual', field: 'Field', branch: 'Branch visit', device: 'Machine' }[x.method] || (x.source === 'app' ? 'App' : 'HR'))}${x.place ? ' · ' + esc(x.place) : ''}${x.approval === 'pending' ? ' · waiting' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No check-ins this month yet.</p>'}</section>
-    ${(state.me.late_days || []).length ? `<section class="hcard" style="margin-top:16px"><h3>Late days</h3><p class="muted small">Late for a good reason? Ask HR to excuse it. If they approve, it does not count as late.</p><ul class="tm-list">${state.me.late_days.map(x => `<li><div><b>${esc(DW(x.date))}</b><small>In at ${to12(x.in_time)}</small></div><div class="r">${x.asked === 'pending' ? pill('Asked', 'warn') : x.asked === 'rejected' ? pill('Not excused', 'bad') : `<button class="btn small" data-late="${x.date}">Ask to excuse</button>`}</div></li>`).join('')}</ul></section>` : ''}
-    <section class="hcard" style="margin-top:16px"><h3>Calendar</h3><div class="cal">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dh">${d}</span>`).join('')}${'<span class="d e"></span>'.repeat(first)}
-      ${row.days.map(d => `<div class="d ${d.date > today() && !['LV', 'HO', 'WE'].includes(d.code) ? 'na' : cls(d.code)} ${d.date === today() ? 'today' : ''}" title="${esc(d.label)}"><b>${+d.date.slice(8)}</b><span>${esc(d.date > today() && !['LV', 'HO'].includes(d.code) ? '' : lab(d))}</span></div>`).join('')}</div></section>`    : '<p class="muted" style="margin-top:14px">No attendance for this month.</p>'}`;
-  bindCheck(() => attendance(main, p));
-  $$('[data-late]', main).forEach(b => b.onclick = () => {
-    document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="sheet"><form class="sheet" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">Excuse late, ${esc(DW(b.dataset.late))}</h2>
-      ${area('Reason', 'reason', '', { ph: 'e.g. Road blocked, doctor visit' })}<span class="error" id="shmsg" role="alert"></span>
-      <div class="row"><button type="button" class="btn" id="shx">Cancel</button><button class="btn primary">Send to HR</button></div></form></div>`);
-    const f = $('#sheet form'); $('textarea', f).focus(); $('#shx').onclick = closeSheet;
-    f.onsubmit = ev => { ev.preventDefault(); busy($('button.primary', f), async () => { try { await api('/late', { method: 'POST', body: { date: b.dataset.late, reason: f.elements.reason.value } }); closeSheet(); toast('Sent to HR'); state.me = await api('/me'); attendance(main, p); } catch (e) { $('#shmsg').textContent = e.message; } }); };
-  });
+  const mo = /^\d{4}-\d{2}$/.test(p[0] || '') ? p[0] : today().slice(0, 7), isNow = mo === today().slice(0, 7);
+  const r = await api('/attendance?month=' + mo), row = r.rows[0], app2 = r.mode === 'app', c = state.me.checkin;
+  const dot = d => ({ P: 'p', L: 'l', H: 'l', A: 'a', LV: 'lv' }[d.code] || '');
+  const lab = d => ({ P: 'Present', L: 'Late', H: 'Half', A: 'Absent', LV: 'Leave' }[d.code] || (d.code === 'HO' ? d.label : ''));
+  const first = new Date(mo + '-01T00:00:00Z').getUTCDay(), cnt = row ? row.counts : null;
+  const log = r.log.filter(x => x.in_time), officeH = Math.max(0, (hm(c.office_end) - hm(c.office_start)) / 60);
+  const worked = log.reduce((t, x) => t + (x.out_time ? Math.max(0, hm(x.out_time) - hm(x.in_time)) : 0), 0) / 60, sofar = row ? row.days.filter(d => d.date <= today() && !['WE', 'HO', 'LV', '-'].includes(d.code)).length : 0, expected = sofar * officeH;
+  main.innerHTML = `<section class="ta-title"><h1>Attendance</h1><p class="muted">${app2 ? 'From your check-ins. Something wrong? Tell HR.' : 'Recorded by HR.'}</p></section>
+    ${cnt ? `<section class="ta-card ta-strip">${[['cal', 'p', 'Work days', cnt.employed_workdays], ['ok', 'g', 'Present', cnt.present], ['clock', 's', 'Late', cnt.late], ['no', 'r', 'Absent', cnt.absent], ['calx', 'n', 'Leave', cnt.paid_leave + cnt.unpaid_leave]].map(([ic, t, l, v]) => `<div><span class="ta-i ${t}">${icon(ic, 22)}</span><span>${l}</span><b>${v}</b></div>`).join('')}</section>` : ''}
+    ${isNow ? todayCard() : ''}
+    <section class="ta-card"><div class="ta-ch"><h3>Calendar</h3></div>
+      <div class="ta-mnav"><a href="#/attendance/${addM(mo, -1)}" aria-label="Previous month">${icon('chevl', 22)}</a><b>${esc(monthName(mo))}</b><a href="#/attendance/${addM(mo, 1)}" aria-label="Next month">${icon('chev', 22)}</a></div>
+      ${row ? `<div class="ta-cal">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<span class="dh">${d}</span>`).join('')}${'<span class="d e"></span>'.repeat(first)}
+        ${row.days.map(d => { const fut = d.date > today(), k = fut && !['LV', 'HO'].includes(d.code) ? '' : dot(d); return `<div class="d ${k} ${['WE', 'HO'].includes(d.code) ? 'off' : ''} ${d.date === today() ? 'today' : ''}" title="${esc(d.label || '')}"><b>${+d.date.slice(8)}</b>${k ? `<i></i>` : ''}${d.date === today() && lab(d) ? `<small>${esc(lab(d))}</small>` : ''}</div>`; }).join('')}</div>
+        <div class="ta-leg"><span><i class="p"></i>Present</span><span><i class="a"></i>Absent</span><span><i class="l"></i>Late</span><span><i class="lv"></i>Leave</span></div>` : '<p class="muted">No attendance for this month.</p>'}</section>
+    <section class="ta-card"><div class="ta-ch"><h3>In and out</h3></div>${log.length ? `<table class="tm-tbl"><thead><tr><th>Day</th><th>In</th><th>Out</th><th>How</th></tr></thead><tbody>${log.map(x => `<tr><td>${esc(DS(x.date))}</td><td>${to12(x.in_time)}${x.status === 'L' ? ' <span class="warn">late</span>' : ''}</td><td>${x.out_time ? to12(x.out_time) : '–'}</td><td class="muted">${esc({ face: 'Face', manual: 'Manual', field: 'Field', branch: 'Branch visit', device: 'Machine' }[x.method] || (x.source === 'app' ? 'App' : 'HR'))}${x.approval === 'pending' ? ' · waiting' : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No check-ins this month yet.</p>'}</section>
+    ${cnt && app2 ? `<section class="ta-card ta-hours"><span class="ta-ic p big">${icon('clock', 28)}</span><div><span>Expected</span><b>${Math.round(expected)} h</b><small>${sofar} work days so far</small></div><div><span>Worked</span><b>${Math.round(worked)} h</b><small>${expected ? Math.round(worked / expected * 100) + '%' : '–'}</small></div></section>` : ''}`;
+  if (isNow) bindCheck(() => attendance(main, p));
 }
 async function payslips(main) {
   const r = await api('/payslips');
@@ -423,15 +493,16 @@ async function letter(main) {
 }
 async function more(main) {
   const m = state.me, ios = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const items = [['profile', 'My profile', 'Job details, documents, bank and password'], ['policies', 'Company policies', m.policies_to_ack.length ? `${m.policies_to_ack.length} to accept` : 'Read the rules'], ['ask', 'Ask HR', 'Quick answers about leave and policies']];
-  if (m.role === 'management') items.unshift(['payslips', 'Payslips', 'Your payslips']);
-  if (m.is_manager) items.unshift(['approvals', 'My team', m.pending_approvals ? `${m.pending_approvals} waiting for you` : 'Who is in today, leave and attendance requests']);
-  main.innerHTML = `<div class="hhead"><div><h2>More</h2></div></div>
-    <section class="hcard" style="margin-top:14px"><ul class="tm-list">${items.map(([k, l, s]) => `<li class="link"><a href="#/${k}"><div><b>${l}</b><small>${esc(s)}</small></div><div class="r">›</div></a></li>`).join('')}</ul></section>
-    ${standalone ? '' : `<section class="hcard soft" style="margin-top:16px"><h3>Install the app</h3><p class="muted small">${ios ? 'On iPhone: tap the Share button in Safari, then <b>Add to Home Screen</b>.' : 'Add this app to your home screen for one-tap check-in.'}</p><button class="btn primary" id="inst" ${state.install ? '' : 'hidden'}>Install</button></section>`}
-    <button class="btn big tm-signout" id="so">Sign out</button>`;
+  const items = [['payslips', 'payslips', 'Payslips', 'Ask for and open your payslips'], ['notices', 'mega', 'Notices', 'News from HR'], ['policies', 'shield', 'Company policies', m.policies_to_ack.length ? `${m.policies_to_ack.length} to accept` : 'Read the rules'],
+    ['ask', 'chat', 'Ask HR', 'Quick answers about leave and pay'], ['profile', 'user', 'My profile', 'Details, documents, bank and password']];
+  if (m.is_manager) items.unshift(['approvals', 'team', 'My team', m.pending_approvals ? `${m.pending_approvals} waiting for you` : 'Who is in today, and requests to approve']);
+  if (m.role === 'management') items.unshift(['company', 'building', 'Company', 'Today by branch and team, this month']);
+  main.innerHTML = `<section class="ta-title"><h1>More</h1></section>
+    <section class="ta-card ta-menu"><ul>${items.map(([k, ic, l, d]) => `<li><a href="#/${k}"><span class="ta-ic p">${icon(ic, 22)}</span><div><b>${l}</b><small>${esc(d)}</small></div>${icon('chev', 18)}</a></li>`).join('')}</ul></section>
+    ${standalone ? '' : `<section class="ta-card"><div class="ta-ch"><h3>${icon('down', 22)} Install the app</h3></div><p class="muted small">${ios ? 'On iPhone: tap the Share button in Safari, then <b>Add to Home Screen</b>.' : 'Add this app to your home screen for one-tap check-in.'}</p>${ios ? '' : '<button class="ta-btn wide" id="inst" hidden>Install</button>'}</section>`}
+    <button class="ta-btn wide ghost" id="so">${icon('out', 20)} Sign out</button>`;
   $('#so').onclick = signOut;
-  const ib = $('#inst');
+  const ib = $('#inst'); if (ib && state.install) ib.hidden = false;
   if (ib) ib.onclick = async () => { if (!state.install) return; state.install.prompt(); await state.install.userChoice.catch(() => {}); state.install = null; ib.hidden = true; };
 }
 // Role dashboards: management sees the company, team leads see their team, everyone sees their own day.

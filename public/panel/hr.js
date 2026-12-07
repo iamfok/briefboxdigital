@@ -973,13 +973,11 @@ async function settings(p = []) {
         <div class="grid3">${field('Time zone', 'timezone', S.timezone, { hint: 'e.g. Asia/Dhaka, Europe/London' })}${field('Currency', 'currency', S.currency, { hint: 'BDT, USD, GBP…' })}</div>
         ${area('Teams / departments (one per line)', 'departments', S.departments.join('\n'), { hint: 'set team leads on the Teams page' })}</div></section>
       <section class="section" id="brand"><header><h2>Branding</h2><p>Your employees see your name, logo and colour in the app, on the careers page and in emails. Nothing else.</p></header><div class="stack">
-        <div class="grid3">${field('App name', 'b_name', S.brand.app_name, { ph: r.company, hint: 'shown on the phone home screen' })}<label class="field"><span class="lab">Brand colour</span><input type="color" name="b_color" value="${esc(S.brand.color || '#5b2be0')}"></label>
-          <label class="field"><span class="lab">Logo (square PNG, under 200 KB)</span><input type="file" name="b_logo" accept="image/png,image/jpeg,image/webp"></label></div>
-        <div class="brandprev" id="bprev"><span class="bp-logo">${r.logo_url ? `<img src="${esc(r.logo_url)}" alt="">` : ''}</span><b>${esc(S.brand.app_name || r.company)}</b><span class="bp-btn">Check in at office</span>${r.logo_url ? '<button type="button" class="btn small ghost" id="blrm">Remove logo</button>' : ''}</div></div></section>
-      <section class="section" id="testing"><header><h2>Try it with demo data</h2><p>Adds 8 demo employees in 4 teams with leads, this month’s attendance, today’s check-ins, leave and a job with applicants. Remove it all with one click before you go live.</p></header><div class="stack">
-        ${r.demo.on ? `<p>Demo data is on. Each demo employee signs in at <a href="${esc(r.team_url)}" target="_blank" rel="noopener">${esc(r.team_url)}</a> with password <code>${esc(r.demo.password)}</code>:</p>
-          <ul class="hlist two">${r.demo.employees.map(x => `<li><div><b>${esc(x.name)}</b><small>${esc(x.designation)} · ${esc(x.dept)}</small></div><code>${esc(x.email)}</code></li>`).join('')}</ul>
-          <div><button type="button" class="btn danger" id="demoRm">Remove demo data</button></div>` : '<div><button type="button" class="btn" id="demoAdd">Add demo data</button></div>'}
+        <div class="grid3">${field('App name', 'b_name', S.brand.app_name, { ph: r.company, hint: 'shown on the phone home screen' })}<label class="field"><span class="lab">Main colour</span><input type="color" name="b_color" value="${esc(S.brand.color || '#5b2be0')}"><small class="hint">buttons, active tab, headings</small></label><label class="field"><span class="lab">Second colour</span><input type="color" name="b_color2" value="${esc(S.brand.color2 || '#ff7a00')}"><small class="hint">highlights and the second card</small></label>
+          </div><label class="field"><span class="lab">Logo (PNG with a clear background works best, under 2 MB)</span><input type="file" name="b_logo" accept="image/png,image/jpeg,image/webp"><small class="hint">We make two versions: your logo for light backgrounds and a white one for dark backgrounds. A plain white background is removed.</small></label>
+        <div class="brandprev" id="bprev"><span class="bp-logo">${r.logo_url ? `<img src="${esc(r.logo_url)}" alt="Logo on a light background">` : ''}</span><b>${esc(S.brand.app_name || r.company)}</b><span class="bp-btn">Check in</span><span class="bp-btn two">Apply for leave</span>${r.logo_url ? '<button type="button" class="btn small ghost" id="blrm">Remove logo</button>' : ''}</div>
+        <div class="brandprev dark" id="bprevd"><span class="bp-logo">${r.logo_light_url ? `<img src="${esc(r.logo_light_url)}" alt="Logo on a dark background">` : '<span class="muted small">White logo shows here after you upload a logo</span>'}</span></div></div></section>
+      <section class="section" id="testing"><header><h2>Emails</h2><p>Every email the system sends for your company.</p></header><div class="stack">
         <p class="muted small"><a href="${X.base}/settings/outbox">Open the Outbox</a> to see every email the system wrote for your company.</p></div></section>
       <section class="section" id="attapp"><header><h2>Attendance app</h2><p>Employees check in from their phone. Office check-in only works inside the office; field and branch visits work anywhere with a note and location.</p></header><div class="stack">
         <label class="field"><span class="lab">How is attendance recorded?</span><select name="ci_mode">${opt('manual', 'HR marks it on this dashboard (unmarked = present)', S.checkin.mode)}${opt('app', 'Employees check in on the app (no check-in = absent)', S.checkin.mode)}</select></label>
@@ -1083,16 +1081,32 @@ async function settings(p = []) {
       hr_email: v('hr_email'), webhook: v('webhook'), notify_candidates: ck('notify_candidates'), notify_shortlist: ck('notify_shortlist'), auto_regret: ck('auto_regret'), celebrate: ck('celebrate'),
       letters: { offer: v('l_offer'), appointment: v('l_appointment'), experience: v('l_experience') },
       devices: ledRead('dev'), checkin: { mode: v('ci_mode'), require_location: ck('ci_loc'), require_ip: ck('ci_ip'), allow_field: ck('ci_field'), allow_branch: ck('ci_branch'), face: ck('ci_face'), manual: ck('ci_manual'), ips: v('ci_ips') },
-      facebook: { page_id: v('fb_page'), token: v('fb_token') }, brand: { app_name: v('b_name'), color: v('b_color') } };
+      facebook: { page_id: v('fb_page'), token: v('fb_token') }, brand: { app_name: v('b_name'), color: v('b_color'), color2: v('b_color2') } };
     const lf = e.b_logo.files && e.b_logo.files[0];
-    if (lf) { if (lf.size > 200000) return fail('sErr', new Error('The logo is larger than 200 KB.')); body.brand.logo = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(lf); }); }
+    if (lf) { if (lf.size > 2e6) return fail('sErr', new Error('The logo is larger than 2 MB.')); try { const L = await makeLogos(lf); body.brand.logo = L.logo; body.brand.logo_light = L.light; } catch (er) { return fail('sErr', er); } }
     await busy($('button.primary', f), async () => { try { X.S = (await X.api('settings', { method: 'PUT', body })).settings; toast('Settings saved'); if (lf) settings(['brand']); } catch (er) { fail('sErr', er); } });
   };
-  const prev = () => { const c = f.elements.b_color.value; $('#bprev').style.setProperty('--bc', c); $('#bprev b').textContent = f.elements.b_name.value || r.company; };
-  f.elements.b_color.oninput = prev; f.elements.b_name.oninput = prev; prev();
-  const rm = $('#blrm'); if (rm) rm.onclick = () => busy(rm, async () => { try { X.S = (await X.api('settings', { method: 'PUT', body: { brand: { logo: '' } } })).settings; toast('Logo removed'); settings(['brand']); } catch (er) { toast(er.message); } });
-  const da = $('#demoAdd'); if (da) da.onclick = () => busy(da, async () => { try { await X.api('demo', { method: 'POST' }); X.S = (await X.api('settings')).settings; toast('Demo data added'); settings(['testing']); } catch (er) { toast(er.message); } });
-  const dr = $('#demoRm'); if (dr) dr.onclick = () => busy(dr, async () => { if (!confirm('Remove all demo employees, their attendance and leave, and the demo job?')) return; try { const x = await X.api('demo', { method: 'DELETE' }); toast(`Removed ${x.removed} demo employees`); settings(['testing']); } catch (er) { toast(er.message); } });
+  const prev = () => { const c = f.elements.b_color.value; $('#bprev').style.setProperty('--bc', c); $('#bprev').style.setProperty('--bc2', f.elements.b_color2.value); $('#bprevd').style.setProperty('--bc', c); $('#bprev b').textContent = f.elements.b_name.value || r.company; };
+  f.elements.b_color.oninput = prev; f.elements.b_color2.oninput = prev; f.elements.b_name.oninput = prev; prev();
+  const rm = $('#blrm'); if (rm) rm.onclick = () => busy(rm, async () => { try { X.S = (await X.api('settings', { method: 'PUT', body: { brand: { logo: '', logo_light: '' } } })).settings; toast('Logo removed'); settings(['brand']); } catch (er) { toast(er.message); } });
+}
+// One upload → two logos: the logo with a plain white background removed (for light screens) and an all-white copy (for dark screens).
+async function makeLogos(file) {
+  const img = await new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => rej(new Error('That file is not an image we can read.')); i.src = u; });
+  for (const max of [512, 384, 256]) {
+    const k = Math.min(1, max / Math.max(img.width, img.height)), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h), p = d.data, at = (x, y) => (y * w + x) * 4;
+    // background = the corner colour, if all four corners are opaque and nearly the same light colour
+    const cs = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)].map(i => [p[i], p[i + 1], p[i + 2], p[i + 3]]);
+    const bg = cs.every(x => x[3] > 250 && x[0] > 225 && x[1] > 225 && x[2] > 225 && Math.abs(x[0] - cs[0][0]) + Math.abs(x[1] - cs[0][1]) + Math.abs(x[2] - cs[0][2]) < 24) ? cs[0] : null;
+    if (bg) for (let i = 0; i < p.length; i += 4) { const dist = Math.abs(p[i] - bg[0]) + Math.abs(p[i + 1] - bg[1]) + Math.abs(p[i + 2] - bg[2]); if (dist < 36) p[i + 3] = 0; else if (dist < 72) p[i + 3] = Math.round(p[i + 3] * (dist - 36) / 36); }
+    g.putImageData(d, 0, 0); const logo = c.toDataURL('image/png');
+    const l = new ImageData(new Uint8ClampedArray(p), w, h); for (let i = 0; i < l.data.length; i += 4) { l.data[i] = l.data[i + 1] = l.data[i + 2] = 255; }
+    g.clearRect(0, 0, w, h); g.putImageData(l, 0, 0); const light = c.toDataURL('image/png');
+    if (logo.length < 270000 && light.length < 270000) return { logo, light };
+  }
+  throw new Error('The logo is too detailed. Try a simpler PNG.');
 }
 async function outbox(id) {
   const r = await X.api('outbox');

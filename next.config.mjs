@@ -1,12 +1,12 @@
 // Security headers carried over from the old vercel.json, plus admin/portal rules.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://googleads.g.doubleclick.net https://www.googleadservices.com",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://www.googletagmanager.com https://www.google-analytics.com https://connect.facebook.net https://googleads.g.doubleclick.net https://www.googleadservices.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https://cdn.jsdelivr.net https://formspree.io https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://www.google.com https://www.facebook.com https://connect.facebook.net",
-  "frame-src 'self' https://www.openstreetmap.org https://www.googletagmanager.com https://td.doubleclick.net https://calendar.google.com",
+  "connect-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com https://formspree.io https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.doubleclick.net https://www.google.com https://www.facebook.com https://connect.facebook.net",
+  "frame-src 'self' https://challenges.cloudflare.com https://www.openstreetmap.org https://www.googletagmanager.com https://td.doubleclick.net https://calendar.google.com",
   "form-action 'self' https://formspree.io",
   "base-uri 'self'",
   "object-src 'none'",

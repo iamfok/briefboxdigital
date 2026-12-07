@@ -435,6 +435,43 @@ async function genericDashboard(el, opts, days = 30) {
   columnChart($('#gPerDay', el), d.per_day.map(x => ({ label: x.day.slice(5), full: x.day, value: x.value })), { unit: d.unit.replace(/s$/, ''), height: 220 });
 }
 
+// ---- human check on sign-up / sign-in forms: hidden trap field, time on form, Cloudflare Turnstile when set up
+let BOT_KEY = null;
+async function human(form) {
+  form.dataset.t0 = String(Date.now());
+  if (!form.querySelector('input[name=website]')) form.insertAdjacentHTML('beforeend', '<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">');
+  try { if (BOT_KEY === null) BOT_KEY = (await (await fetch('/api/bot')).json()).site_key || ''; } catch (e) { BOT_KEY = ''; }
+  if (!BOT_KEY) return;
+  if (!window.turnstile) await new Promise(r => { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true; sc.onload = r; sc.onerror = r; document.head.append(sc); });
+  if (!window.turnstile || !form.isConnected) return;
+  const box = document.createElement('div'); box.className = 'ts-box'; box.style.margin = '6px 0';
+  const btn = form.querySelector('button.primary, button[type=submit]'); if (btn) btn.before(box); else form.append(box);
+  form._ts = window.turnstile.render(box, { sitekey: BOT_KEY, theme: 'light' });
+}
+function humanData(form) {
+  const o = { t_ms: Date.now() - (+form.dataset.t0 || Date.now()), website: (form.querySelector('input[name=website]') || {}).value || '' };
+  if (form._ts != null && window.turnstile) o.ts_token = window.turnstile.getResponse(form._ts) || '';
+  return o;
+}
+function humanReset(form) { if (form._ts != null && window.turnstile) try { window.turnstile.reset(form._ts); } catch (e) {} }
+// ---- agreement popup: shows the summary, links the full text, needs a tick
+async function agreement(key, { button = 'I agree', cancel = true } = {}) {
+  const d = await (await fetch('/api/legal/' + key)).json();
+  return new Promise(resolve => {
+    document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="agree"><form class="sheet agree" role="dialog" aria-modal="true" aria-labelledby="agh"><h2 id="agh">${esc(d.title)}</h2>
+      <ul class="agree-list">${d.summary.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      <details><summary>Read the full text</summary><div class="agree-body">${d.body}</div></details>
+      <p class="muted small"><a href="/legal/${esc(key)}" target="_blank" rel="noopener">Open in a new tab</a></p>
+      <label class="check"><input type="checkbox" name="ok" required> I have read this and I agree.</label>
+      <div class="row">${cancel ? '<button type="button" class="btn" id="agx">Cancel</button>' : ''}<button class="btn primary" disabled>${esc(button)}</button></div></form></div>`);
+    const bg = document.getElementById('agree'), f = bg.querySelector('form'), go = f.querySelector('button.primary');
+    f.elements.ok.onchange = () => { go.disabled = !f.elements.ok.checked; };
+    const done = v => { bg.remove(); resolve(v); };
+    const x = bg.querySelector('#agx'); if (x) x.onclick = () => done(false);
+    f.onsubmit = e => { e.preventDefault(); if (f.elements.ok.checked) done(true); };
+  });
+}
+
 window.UI = { $, $$, esc, toast, makeApi, fmtDate, fmtDateTime, money, periodLabel, busy, field, area, choices, statusPill, settingsForm, dashboard, genericForm, genericDashboard,
-  infoFields, invPill, subPill, stagePill, crmLabel, bindCopy };
+  infoFields, invPill, subPill, stagePill, crmLabel, bindCopy, human, humanData, humanReset, agreement };
 })();

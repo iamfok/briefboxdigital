@@ -194,3 +194,8 @@
 .next.act { box-shadow: none; }
 .more-svc { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--panel); margin-top: 18px; }
 .more-svc h2 { margin: 0 0 4px; font-size: 18px; } .more-svc p { margin: 0; }
+/* agreement popup */
+.sheet.agree { max-width: 640px; max-height: 88vh; overflow: auto; }
+.agree-list { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 8px; color: var(--ink-2); }
+.agree details { margin: 6px 0 10px; } .agree summary { cursor: pointer; font-weight: 600; }
+.agree-body { font-size: 14px; color: var(--ink-2); max-height: 40vh; overflow: auto; padding: 4px 2px; } .agree-body h2 { font-size: 15px; margin: 14px 0 4px; color: var(--ink); }

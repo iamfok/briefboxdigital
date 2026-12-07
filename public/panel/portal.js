@@ -30,6 +30,8 @@ async function route() {
   if (page === 'login') return renderAuth('login');
   if (page === 'register') return renderAuth('register');
   try { state.me = await api('/me'); } catch (e) { if (!e.auth) fatal(e); return; }
+  // accounts made before the agreement (or after it changed) accept it once
+  if (state.me.account.needs_terms) { app.innerHTML = ''; if (await UI.agreement('client', { button: 'Agree and continue', cancel: false })) { await api('/me/terms', { method: 'POST', body: {} }); state.me.account.needs_terms = false; } else return; }
   if (page === 'info') { shell('info'); return renderInfo(); }
   if (page === 'invoices') { shell('invoices'); return renderInvoices(); }
   if (page === 'invoice' && parts[1]) { shell('invoices'); return renderInvoice(parts[1]); }
@@ -67,16 +69,18 @@ function renderAuth(mode) {
         <label class="field"><span class="lab">Country</span><select name="country"><option value="">Choose</option>${['Bangladesh', 'United Kingdom', 'United States', 'Canada', 'Australia', 'Germany', 'Ireland', 'United Arab Emirates', 'India', 'Other'].map(c => `<option>${c}</option>`).join('')}</select></label></div>` : ''}
       <div class="error" id="err" role="alert"></div>
       <button class="btn primary big" type="submit">${reg ? 'Create account' : 'Sign in'}</button>
-      ${reg ? '<p class="muted small">By creating an account you agree to our <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>' : '<p class="muted small">Forgot your password? Email <a href="mailto:hello@briefboxdigital.com">hello@briefboxdigital.com</a> and we will reset it.</p>'}
+      ${reg ? '<p class="muted small">Before your account is created you will be asked to read and accept our <a href="/legal/client" target="_blank" rel="noopener">client agreement</a>.</p>' : '<p class="muted small">Forgot your password? Email <a href="mailto:hello@briefboxdigital.com">hello@briefboxdigital.com</a> and we will reset it.</p>'}
     </form></main></div>`;
   const form = $('form', app);
   $('input', form).focus();
+  UI.human(form);
   form.onsubmit = async e => {
     e.preventDefault(); $('#err').textContent = '';
-    const body = Object.fromEntries(new FormData(form));
+    const body = { ...Object.fromEntries(new FormData(form)), ...UI.humanData(form) };
+    if (reg) { if (!(await UI.agreement('client', { button: 'Agree and create account' }))) return; body.agree = true; }
     await busy($('button[type=submit]', form), async () => {
       try { await api(reg ? '/auth/register' : '/auth/login', { method: 'POST', body, noAuthRedirect: true }); state.me = null; location.hash = '#/'; }
-      catch (err) { $('#err').textContent = err.message; }
+      catch (err) { $('#err').textContent = err.message; UI.humanReset(form); }
     });
   };
 }

@@ -271,3 +271,12 @@ Now each company's link is `hr.briefboxdigital.com/<company code>`, emails use i
 If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Certificates → turn off "Always Use HTTPS" for that host, or use a newer firmware.
 
 **Client portal:** clients no longer add automations themselves (only their first one at sign-up); "Our services" opens the website, and you add new automations from Admin → Clients. Calmer colours; panel files are cached by the browser for faster loads.
+
+## HR BOX v7 — fresh start, new employee app, brand colours, agreements, bot protection
+
+- **Fresh start (runs once on deploy):** all HR BOX data from testing is removed: employees, attendance, leave, payroll, jobs, files, HR settings and HR subscriptions (with their invoices). Client logins and Lead Engine stay. It runs one time only (`hr_fresh_2026_12` in config). Demo data is gone from the product.
+- **Attendance logic:** new companies use app check-in by default. A past work day with no check-in counts as **absent**; nothing becomes present by itself.
+- **Employee app redesign** (`public/panel/app.css`): Home (greeting, Attendance card that checks you in/out in one tap, Leave card, this month, leave left, notices, upcoming leave), Attendance (month strip, today’s in/out with the face button, Field/Manual, calendar with dots, in-and-out list, worked hours), Leave (Apply / Late apply, balances, history), More, Notices, and a notifications bell.
+- **Brand:** two colours (main + second) and one logo upload that becomes two versions (clear background for light screens, white for dark).
+- **Agreements:** clients accept the client agreement before their account is created (older accounts accept once on next sign-in). Employees accept the privacy notice (attendance, location at check-in, face data) before using the app. Full texts: `/legal/client`, `/legal/employee` (`lib/legal.js`; raise `version` to ask again). Have a lawyer review the text.
+- **Bot protection:** hidden trap field + minimum time on sign-up, sign-in, employee sign-in and job applications; sign-in limits per email and per network; optional Cloudflare Turnstile (Admin → Connection → Bot protection).

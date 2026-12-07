@@ -1,5 +1,5 @@
 // The employee app page (used by /team and /team/<company code>).
-const TEAM_V = '20261206a';
+const TEAM_V = '20261207a';
 export function TeamShell() {
   const V = TEAM_V;
   return (
@@ -7,6 +7,7 @@ export function TeamShell() {
       <link rel="stylesheet" href={`/panel/portal.css?v=${V}`} precedence="default" />
       <link rel="stylesheet" href={`/panel/portal-app.css?v=${V}`} precedence="high" />
       <link rel="stylesheet" href={`/panel/hr.css?v=${V}`} precedence="high" />
+      <link rel="stylesheet" href={`/panel/app.css?v=${V}`} precedence="high" />
       <div id="app" className="pl" aria-live="polite" />
       <div id="toast" role="status" hidden />
       <script src={`/panel/ui.js?v=${V}`} defer />

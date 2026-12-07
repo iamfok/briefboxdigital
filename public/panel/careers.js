@@ -54,6 +54,7 @@ async function job(code, id) {
       <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
       <p class="muted small">Your application is reviewed by ${esc(r.company)}. An AI tool helps sort applications by how well they match the role; a person makes every decision.</p>
       <span class="error" id="err" role="alert"></span><button class="btn primary big">Send application</button></form>${foot}</div>`;
+  UI.human($('#af'));
   $('#af').onsubmit = async ev => {
     ev.preventDefault(); $('#err').textContent = '';
     const f = ev.target, v = Object.fromEntries(new FormData(f)); delete v.cv;
@@ -64,7 +65,7 @@ async function job(code, id) {
     await busy($('button', f), async () => {
       try {
         const data = await new Promise((res, rej) => { const r2 = new FileReader(); r2.onload = () => res(String(r2.result).split(',')[1]); r2.onerror = rej; r2.readAsDataURL(file); });
-        await api(`/${encodeURIComponent(code)}/${encodeURIComponent(id)}/apply`, { method: 'POST', body: { ...v, cv: { name: file.name, type: file.type, data } } });
+        await api(`/${encodeURIComponent(code)}/${encodeURIComponent(id)}/apply`, { method: 'POST', body: { ...v, ...UI.humanData($('#af')), cv: { name: file.name, type: file.type, data } } });
         f.outerHTML = `<div class="cr-body" style="margin-top:16px;text-align:center"><h2>Thank you, ${esc(v.name.split(' ')[0])}!</h2><p class="muted">Your application for ${esc(j.title)} has been sent. ${esc(r.company)} will contact you by email.</p></div>`;
       } catch (e) { $('#err').textContent = e.message; }
     });

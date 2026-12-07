@@ -390,3 +390,7 @@ fieldset.bloc .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1
 .tm-recent { margin-top: 14px; }
 .tm-tbl .warn, .tm-tbl .bad { font-size: 12px; font-weight: 600; margin-left: 4px; }
 .tm-tbl td:first-child, .tm-tbl td:nth-child(2), .tm-tbl td:nth-child(3) { white-space: nowrap; }
+.brandprev .bp-btn.two { background: var(--bc2, #ff7a00); margin-left: 0; }
+.brandprev.dark { background: #1d1c24; border-style: solid; border-color: #1d1c24; margin-top: 10px; min-height: 68px; }
+.brandprev.dark .muted { color: #a9a8b6 !important; }
+@media (min-width: 700px) { #agree { align-items: center; } #agree .sheet { border-radius: 22px; } }
