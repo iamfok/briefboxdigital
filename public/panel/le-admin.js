@@ -140,7 +140,7 @@ async function renderAccount(id) {
   put(`
     <div class="pagehead"><div><p class="muted small"><a href="#le-clients">Clients</a></p><h1>${esc(a.company)}</h1>
       <p class="sub"><span>${esc(a.email)}</span> <code>${esc(a.client_id)}</code>${a.status === 'suspended' ? ' <span class="pill bad">blocked</span>' : ''}</p></div>
-      <div class="actions"><button class="btn" id="resetPw">Reset password</button>${a.status === 'suspended' ? '<button class="btn primary" id="blk" data-v="unblock">Unblock client</button>' : '<button class="btn danger" id="blk" data-v="block">Block client</button>'}</div></div>
+      <div class="actions"><button class="btn" id="resetPw">Reset password</button>${a.status === 'suspended' ? '<button class="btn primary" id="blk" data-v="unblock">Unblock client</button>' : '<button class="btn danger" id="blk" data-v="block">Block client</button>'}<button class="btn danger" id="delC">Delete client</button></div></div>
     <section class="section"><header><h2>Automations</h2><p>Each one has its own settings, approval, dashboard and plan.</p></header>
       <div class="stack">${r.subs.length ? subTable(r.subs.map(s => ({ ...s, company: a.company, email: a.email })), ['product', 'stage', 'plan', 'ends', 'created']) : '<p class="muted">No automations yet.</p>'}
         ${addable.length ? `<div class="actions"><select id="addP" style="max-width:320px">${addable.map(p => `<option value="${p.id}">${esc(p.icon)} ${esc(p.name)}${p.is_active ? '' : ' (hidden)'}</option>`).join('')}</select><button class="btn" id="addBtn">Add to this client</button></div>` : ''}</div></section>
@@ -167,6 +167,11 @@ async function renderAccount(id) {
     if ((await ask('Reset password?', 'The client is signed out and needs the new temporary password to sign in.', '', { input: null, okLabel: 'Reset password' })) == null) return;
     try { const x = await api(`/accounts/${a.id}/password`, { method: 'POST', body: {} }); reveal('New temporary password', 'Send this to the client. It is shown only once.', x.temp_password); }
     catch (e) { toast(e.message); }
+  };
+  $('#delC').onclick = async () => {
+    const typed = await ask('Delete this client?', `This removes ${a.company}, its login, automations, invoices and all HR data (employees, attendance, payroll). It cannot be undone. Type the company name to confirm: ${a.company}`, '', { input: 'text', okLabel: 'Delete for good' });
+    if (typed == null) return;
+    try { const x = await api(`/accounts/${a.id}`, { method: 'DELETE', body: { confirm: typed } }); toast(x.warning || 'Client deleted'); location.hash = '#le-clients'; } catch (er) { toast(er.message); }
   };
   $('#blk').onclick = async e => {
     const v = e.target.dataset.v;
@@ -310,15 +315,21 @@ async function renderProducts() {
   loading();
   let r; try { r = await api('/products'); } catch (e) { if (!e.auth) put(errBox(e)); return; }
   put(`<div class="pagehead"><div><h1>Products</h1><p class="sub">Every automation clients can choose. Add a new one without writing code.</p></div><button class="btn primary" id="newP">Add product</button></div>
-    <div class="scroll"><table class="t"><tr><th>Product</th><th>Workflows</th><th>Form fields</th><th>Clients</th><th>Shown to clients</th></tr>
+    <div class="scroll"><table class="t"><tr><th>Product</th><th>Workflows</th><th>Form fields</th><th>Clients</th><th>Shown to clients</th><th></th></tr>
       ${r.products.map(p => `<tr class="link" data-href="#le-product/${p.id}" tabindex="0"><td><b>${esc(p.icon)} ${esc(p.name)}</b><div class="muted small">${esc(p.short)}</div></td>
         <td>${p.kind === 'hr' ? '<span class="pill info">runs on the website</span>' : p.templates.length ? p.templates.map(t => `<code>${esc(t)}</code>`).join(' ') : '<span class="pill warn">template missing</span>'}</td>
-        <td>${p.builtin || p.kind === 'hr' ? 'built in' : p.fields.length}</td><td>${p.live} live / ${p.clients}</td><td>${p.is_active ? '<span class="pill good">Yes</span>' : '<span class="pill">Hidden</span>'}</td></tr>`).join('')}</table></div>
+        <td>${p.builtin || p.kind === 'hr' ? 'built in' : p.fields.length}</td><td>${p.live} live / ${p.clients}</td><td>${p.is_active ? '<span class="pill good">Yes</span>' : '<span class="pill">Hidden</span>'}</td>
+        <td>${p.kind === 'hr' || p.builtin ? '' : `<button class="btn small danger" data-delp="${p.id}" data-n="${esc(p.name)}" aria-label="Delete ${esc(p.name)}">Delete</button>`}</td></tr>`).join('')}</table></div>
     <section class="section" style="margin-top:20px"><header><h2>How a product works</h2></header><div class="stack small">
       <p>1. In n8n, build the automation once and name it with <b>(template)</b>. Add a Code node named <b>Client Settings</b> with <code>const S = {};</code> and read every client value from <code>S</code> (for example <code>S.li_token</code>, <code>S.client_id</code>, <code>S.tables.posts</code>).</p>
       <p>2. Here, add the product: its template workflow ID(s), the form fields the client fills, the data tables it writes to, and what the dashboard shows. Then add plans.</p>
       <p>3. Clients choose it in their portal, fill the form and pay. When you approve, the template is copied for that client with their values in <code>S</code>, and every Webhook node gets its own address.</p></div></section>`);
   bindRows();
+  document.querySelectorAll('[data-delp]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    if (!confirm(`Delete the product “${b.dataset.n}” and its plans? Only possible when no client uses it.`)) return;
+    try { await api('/products/' + b.dataset.delp, { method: 'DELETE' }); toast('Product deleted'); renderProducts(); } catch (er) { toast(er.message); }
+  });
   $('#newP').onclick = async () => {
     const name = await ask('New product', 'Name of the automation, as clients will see it.', '', { input: 'text', okLabel: 'Create' });
     if (!name) return;

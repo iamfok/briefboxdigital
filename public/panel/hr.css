@@ -394,3 +394,9 @@ fieldset.bloc .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1
 .brandprev.dark { background: #1d1c24; border-style: solid; border-color: #1d1c24; margin-top: 10px; min-height: 68px; }
 .brandprev.dark .muted { color: #a9a8b6 !important; }
 @media (min-width: 700px) { #agree { align-items: center; } #agree .sheet { border-radius: 22px; } }
+/* dark room: the screen lights the face */
+.cam-bg { transition: background-color .25s ease; }
+.cam-bg.flash { background: #ffffff; color: #15141d; }
+.cam-bg.flash .cam h2 { color: #15141d; } .cam-bg.flash .cam-hint { color: #5d5b6b !important; }
+.cam-bg.flash .cam-oval { box-shadow: 0 0 0 999px rgba(255,255,255,.55); border-color: #15141d; }
+.cam-bg.flash .cam .btn:not(.primary) { background: #f0eff5; color: #15141d; }

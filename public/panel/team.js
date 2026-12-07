@@ -165,80 +165,96 @@ function faceEngine() {
     const f = await import(FACE_CDN + 'dist/face-api.esm.js');
     const M = FACE_CDN + 'model/';
     await Promise.all([f.nets.tinyFaceDetector.loadFromUri(M), f.nets.faceLandmark68Net.loadFromUri(M), f.nets.faceRecognitionNet.loadFromUri(M)]);
-    const opt = new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }), big = new f.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.45 });
+    // the stronger detector (better in low light and at an angle) loads in the background and is used once ready
+    let ssd = false; f.nets.ssdMobilenetv1.loadFromUri(M).then(() => { ssd = true; }).catch(() => {});
+    const tiny = new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.35 }), tinyBig = new f.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.3 }), strong = () => new f.SsdMobilenetv1Options({ minConfidence: 0.3 });
+    const pack = (r, c) => { const L = r.landmarks, nose = L.getNose()[3], le = L.getLeftEye(), re = L.getRightEye(), mid = (le[0].x + re[3].x) / 2, w = Math.abs(re[3].x - le[0].x) || 1, b = r.detection.box;
+      return { ear: (ear(le) + ear(re)) / 2, yaw: (nose.x - mid) / w, box: b, w: c.width, cx: (b.x + b.width / 2) / c.width, cy: (b.y + b.height / 2) / c.height }; };
     return {
-      // quick look: is there a face, are the eyes open, which way is the head turned
-      look: async c => { const r = await f.detectSingleFace(c, opt).withFaceLandmarks(); if (!r) return null;
-        const L = r.landmarks, nose = L.getNose()[3], le = L.getLeftEye(), re = L.getRightEye(), mid = (le[0].x + re[3].x) / 2, w = Math.abs(re[3].x - le[0].x) || 1;
-        return { ear: (ear(le) + ear(re)) / 2, yaw: (nose.x - mid) / w, box: r.detection.box, w: c.width }; },
-      describe: async c => { const r = await f.detectSingleFace(c, big).withFaceLandmarks().withFaceDescriptor(); return r ? { d: Array.from(r.descriptor), box: r.detection.box, w: c.width } : null; },
+      look: async c => { let r = await f.detectSingleFace(c, tiny).withFaceLandmarks(); if (!r && ssd) r = await f.detectSingleFace(c, strong()).withFaceLandmarks(); return r ? pack(r, c) : null; },
+      describe: async c => { let r = ssd ? await f.detectSingleFace(c, strong()).withFaceLandmarks().withFaceDescriptor() : null; if (!r) r = await f.detectSingleFace(c, tinyBig).withFaceLandmarks().withFaceDescriptor();
+        return r ? { d: Array.from(r.descriptor), box: r.detection.box, w: c.width } : null; },
     };
   })().catch(e => { faceLoad = null; throw e; }));
 }
-const grab = (video, max = 480) => { const c = document.createElement('canvas'), k = Math.min(1, max / video.videoWidth); c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); return c; };
+// light in the middle of the picture, 0–255
+function lightOf(video) { const c = document.createElement('canvas'); c.width = 32; c.height = 32; const g = c.getContext('2d'), w = video.videoWidth, h = video.videoHeight;
+  g.drawImage(video, w * 0.25, h * 0.2, w * 0.5, h * 0.6, 0, 0, 32, 32); const p = g.getImageData(0, 0, 32, 32).data; let t = 0; for (let i = 0; i < p.length; i += 4) t += 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; return t / (p.length / 4); }
+// a frame, brightened when the room is dark
+const grab = (video, max = 480, boost = 1) => { const c = document.createElement('canvas'), k = Math.min(1, max / video.videoWidth); c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
+  const g = c.getContext('2d'); if (boost > 1.05) g.filter = `brightness(${boost.toFixed(2)}) contrast(1.12)`; g.drawImage(video, 0, 0, c.width, c.height); return c; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-// Opens the front camera. mode 'check': blink once (proves a live person), then match. mode 'setup': 3 photos (straight, a little left, a little right).
-function faceCamera({ title, mode = 'check', button }) {
+const avg = list => list[0].map((_, k) => list.reduce((t, v) => t + v[k], 0) / list.length);
+// Opens the front camera and scans by itself: no button to press.
+// mode 'check': finds the face, sees it move a little (a live person, not a photo), then matches. mode 'setup': straight, left, right, straight again.
+function faceCamera({ title, mode = 'check' }) {
   return new Promise(resolve => {
     document.body.insertAdjacentHTML('beforeend', `<div class="cam-bg" id="cam" role="dialog" aria-modal="true" aria-labelledby="camh"><div class="cam">
-      <h2 id="camh">${esc(title)}</h2><div class="cam-view"><video playsinline autoplay muted></video><i class="cam-oval" aria-hidden="true"></i>${mode === 'setup' ? '<ol class="cam-steps" aria-hidden="true"><li></li><li></li><li></li></ol>' : ''}</div>
-      <p class="cam-msg" id="cammsg" role="status">Starting the camera…</p><p class="cam-hint">${mode === 'setup' ? 'Good light, face inside the oval. Glasses or hijab are fine; remove sunglasses or a mask.' : 'Only a face check. No photo is saved.'}</p>
-      <div class="row"><button type="button" class="btn" id="camx">Cancel</button><button type="button" class="btn primary" id="camgo" disabled>${esc(button)}</button></div></div></div>`);
+      <h2 id="camh">${esc(title)}</h2><div class="cam-view"><video playsinline autoplay muted></video><i class="cam-oval" aria-hidden="true"></i>${mode === 'setup' ? '<ol class="cam-steps" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>' : ''}</div>
+      <p class="cam-msg" id="cammsg" role="status">Starting the camera…</p><p class="cam-hint">${mode === 'setup' ? 'Face inside the oval. Glasses or hijab are fine; remove sunglasses or a mask.' : 'Just look at the camera. No photo is saved.'}</p>
+      <div class="row"><button type="button" class="btn" id="camx">Cancel</button><button type="button" class="btn primary" id="camgo" hidden>Try again</button></div></div></div>`);
     const bg = $('#cam'), video = $('video', bg), go = $('#camgo'), say = t => { $('#cammsg').textContent = t; };
-    let stream = null, eng = null, done = false;
+    let stream = null, eng = null, done = false, running = false, boost = 1;
     const close = v => { if (done) return; done = true; if (stream) stream.getTracks().forEach(t => t.stop()); bg.remove(); resolve(v); };
     $('#camx').onclick = () => close(null);
-    const ready = () => { if (stream && eng) { go.disabled = false; say(mode === 'setup' ? 'Look straight at the camera, then tap the button.' : 'Hold the phone at eye level, then tap the button.'); } };
-    navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
-      .then(s => { if (done) return s.getTracks().forEach(t => t.stop()); stream = s; video.srcObject = s; say(eng ? '' : 'Loading face check… (the first time takes a little longer)'); ready(); })
-      .catch(e => say(e && e.name === 'NotAllowedError' ? 'Camera is blocked. Allow the camera for this app in your phone settings, then try again.' : 'Could not open the camera. Use Manual if the camera is not working.'))
-      : say('This phone cannot open the camera here. Use Manual.');
-    faceEngine().then(x => { eng = x; ready(); }).catch(() => say('Face check could not load. Check the internet and try again, or use Manual.'));
-    const tooFar = r => r.box && r.w && r.box.width < r.w * 0.2;
+    // dark room: the screen turns white to light the face, and frames are brightened
+    const light = () => { const l = lightOf(video); const dark = l < 75; bg.classList.toggle('flash', dark || bg.classList.contains('flash') && l < 95); boost = l < 110 ? Math.min(2.4, 120 / Math.max(25, l)) : 1; return l; };
+    const tooFar = r => r.box && r.w && r.box.width < r.w * 0.18;
     async function checkMode() {
-      // 1) blink: eyes open → closed → open within 7 seconds
-      say('Blink your eyes once.');
-      let base = 0, closed = false, live = false; const t0 = Date.now();
-      while (!done && Date.now() - t0 < 7000) {
-        const l = await eng.look(grab(video, 320));
-        if (l) { if (tooFar(l)) say('Move the phone a little closer.'); else if (!closed) say('Blink your eyes once.');
-          base = Math.max(base * 0.98, l.ear); if (base && l.ear < base * 0.72) closed = true; else if (closed && l.ear > base * 0.85) { live = true; break; } }
-        else say('No face found. Face inside the oval, in good light.');
-        await wait(90);
+      const seen = []; const t0 = Date.now();
+      while (!done && Date.now() - t0 < 15000) {
+        const l = light(), f0 = await eng.look(grab(video, 320, boost));
+        if (!f0) say(l < 40 ? 'Too dark. Turn towards a light, or hold the phone closer.' : 'Looking for your face… keep it inside the oval.');
+        else if (tooFar(f0)) say('Move the phone a little closer.');
+        else {
+          seen.push({ t: Date.now(), yaw: f0.yaw, cx: f0.cx, cy: f0.cy, s: f0.box.width / f0.w });
+          while (seen.length && Date.now() - seen[0].t > 2500) seen.shift();
+          const span = k => Math.max(...seen.map(x => x[k])) - Math.min(...seen.map(x => x[k]));
+          const moved = seen.length >= 3 && (span('yaw') > 0.025 || span('cx') > 0.012 || span('cy') > 0.012 || span('s') > 0.02);
+          if (!moved) say('Hold still and look at the camera…');
+          else {
+            say('Checking your face…');
+            const ds = [];
+            for (let k = 0; k < 3 && !done; k++) { const r = await eng.describe(grab(video, 480, boost)); if (r && !tooFar(r)) ds.push(r.d); await wait(120); }
+            if (ds.length) return close({ face: ds.length > 1 ? avg(ds) : ds[0], live: true });
+          }
+        }
+        await wait(80);
       }
-      if (done) return;
-      if (!live) { say('We did not see a blink. Tap the button and blink once.'); go.disabled = false; return; }
-      say('Checking your face…');
-      const r = await eng.describe(grab(video));
-      if (!r) { say('No face found. Try again.'); go.disabled = false; return; }
-      close({ face: r.d, live: true });
+      if (!done) { say('We could not read your face. Find better light and tap Try again, or use Manual.'); go.hidden = false; running = false; }
     }
-    const steps = [['Look straight at the camera.', y => Math.abs(y) < 0.12], ['Turn your head a little to the left.', y => Math.abs(y) >= 0.08], ['Now a little to the right.', y => Math.abs(y) >= 0.08]];
+    const steps = [['Look straight at the camera.', y => Math.abs(y) < 0.12], ['Turn your head a little to the left.', y => Math.abs(y) >= 0.08], ['Now a little to the right.', y => Math.abs(y) >= 0.08], ['Look straight again.', y => Math.abs(y) < 0.12]];
     const shots = []; let lastYaw = 0, photo = null;
     async function setupMode() {
       for (let i = shots.length; i < steps.length; i++) {
         say(steps[i][0]); const t0 = Date.now(); let got = null;
-        while (!done && Date.now() - t0 < 8000) {
-          const l = await eng.look(grab(video, 320));
-          if (l && !tooFar(l) && steps[i][1](l.yaw) && (i < 2 || Math.sign(l.yaw) !== Math.sign(lastYaw))) { await wait(250); got = await eng.describe(grab(video)); if (got) { lastYaw = l.yaw; break; } }
-          await wait(120);
+        while (!done && Date.now() - t0 < 12000) {
+          light();
+          const l = await eng.look(grab(video, 320, boost));
+          if (l && !tooFar(l) && steps[i][1](l.yaw) && (i !== 2 || Math.sign(l.yaw) !== Math.sign(lastYaw))) { await wait(250); got = await eng.describe(grab(video, 480, boost)); if (got) { lastYaw = l.yaw; break; } }
+          else if (!l) say(steps[i][0] + ' (face not found yet)');
+          await wait(100);
         }
         if (done) return;
-        if (!got) { say(steps[i][0] + ' Then tap the button again.'); go.disabled = false; return; }
-        if (i === 0) { const c = grab(video, 320); photo = { type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.75).split(',')[1] }; }
+        if (!got) { say(steps[i][0] + ' Then tap Try again.'); go.hidden = false; running = false; return; }
+        if (i === 0) { const c = grab(video, 320, boost); photo = { type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.75).split(',')[1] }; }
         shots.push(got.d); const st = $$('.cam-steps li', bg)[i]; if (st) st.className = 'ok';
       }
       close({ descriptors: shots, photo });
     }
-    go.onclick = async () => {
-      if (!video.videoWidth) return say('The camera is not ready yet.');
-      go.disabled = true;
-      try { await (mode === 'setup' ? setupMode() : checkMode()); } catch (e) { say('Face check failed. Try again, or use Manual.'); go.disabled = false; }
-    };
+    const start = async () => { if (running || done) return; running = true; go.hidden = true;
+      try { await (mode === 'setup' ? setupMode() : checkMode()); } catch (e) { say('Face check failed. Tap Try again, or use Manual.'); go.hidden = false; running = false; } };
+    go.onclick = () => eng ? start() : faceEngine().then(x => { eng = x; start(); }).catch(() => say('Face check could not load. Check the internet, or use Manual.'));
+    const ready = () => { if (stream && eng && video.videoWidth) start(); };
+    navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
+      .then(s => { if (done) return s.getTracks().forEach(t => t.stop()); stream = s; video.srcObject = s; video.onloadedmetadata = () => { say(eng ? '' : 'Loading face check… (the first time takes a little longer)'); ready(); }; })
+      .catch(e => say(e && e.name === 'NotAllowedError' ? 'Camera is blocked. Allow the camera for this app in your phone settings, then try again.' : 'Could not open the camera. Use Manual if the camera is not working.'))
+      : say('This phone cannot open the camera here. Use Manual.');
+    faceEngine().then(x => { eng = x; ready(); }).catch(() => { say('Face check could not load. Check the internet and tap Try again, or use Manual.'); go.hidden = false; });
   });
 }
 async function setupFace(after) {
-  const x = await faceCamera({ title: 'Set up face attendance', mode: 'setup', button: 'Start' });
+  const x = await faceCamera({ title: 'Set up face attendance', mode: 'setup' });
   if (!x) return;
   try { await api('/face', { method: 'POST', body: { descriptors: x.descriptors, selfie: x.photo } }); toast('Face saved. You can give attendance now.'); state.me = await api('/me'); after(); }
   catch (e) { toast(e.message); }
@@ -266,7 +282,7 @@ function bindCheck(after) {
       let face = {};
       if (useFace) {
         btn.textContent = 'Opening the camera…';
-        const x = await faceCamera({ title: w === 'in' ? 'Check in' : 'Check out', button: w === 'in' ? 'Check in' : 'Check out' });
+        const x = await faceCamera({ title: w === 'in' ? 'Check in' : 'Check out' });
         if (!x) { btn.textContent = label; return; }
         face = { face: x.face, live: true };
       }
