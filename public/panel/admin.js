@@ -297,6 +297,180 @@ async function media(w) {
   };
 }
 
+// ------------------------------------------------------------------ rich text editor (blog posts and pages)
+// Writes clean HTML that the website styles: headings, bold/italic, size, case, alignment, links, buttons, images, tables.
+async function uploadImage(f0) {
+  if (f0.size > 8e6) throw new Error(f0.name + ' is larger than 8 MB.');
+  const f = await shrink(f0);
+  if (f.size > 1.5e6) throw new Error(f.name + ' is still larger than 1.5 MB after compressing. Use a smaller image.');
+  const data = await new Promise(r => { const x = new FileReader(); x.onload = () => r(String(x.result).split(',')[1]); x.readAsDataURL(f); });
+  return (await api('media', { method: 'POST', body: { name: f.name, type: f.type, data } })).path;
+}
+// Image picker: Media Library images plus "upload new". Resolves { src, alt } or null.
+function pickImage(opts = {}) {
+  return new Promise(async resolve => {
+    const d = mk('dialog', `<h3 style="margin-top:0">${opts.title || 'Choose an image'}</h3>
+      <label class="btn sm" style="display:inline-flex;cursor:pointer">Upload new image<input type="file" accept="image/*" hidden></label>
+      <div class="pkg" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:46vh;overflow:auto;margin:14px 0">Loading…</div>
+      ${opts.extra ? `<div class="pkx" style="display:grid;gap:8px;margin-bottom:12px">
+        <label>Alt text (describe the image)<input data-x="alt"></label>
+        <label>Size<select data-x="size"><option value="">Normal</option><option value="img-small">Small</option><option value="img-full">Full width</option></select></label>
+        <label>Position<select data-x="pos"><option value="">Centre</option><option value="img-left">Left, text wraps</option><option value="img-right">Right, text wraps</option></select></label>
+        <label>Caption (optional)<input data-x="cap"></label>
+        <label>Link when clicked (optional)<input data-x="href" placeholder="https://"></label></div>` : ''}
+      <div class="ac" style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-x="no">Cancel</button><button type="button" class="btn p" data-x="ok" disabled>Insert</button></div>`);
+    d.style.maxWidth = '640px'; d.style.width = '92vw';
+    document.body.append(d); d.showModal();
+    let chosen = '', chosenAlt = '';
+    const grid = d.querySelector('.pkg'), ok = d.querySelector('[data-x=ok]'), alt = d.querySelector('[data-x=alt]');
+    const pick = (src, a) => { chosen = src; chosenAlt = a || ''; ok.disabled = false; grid.querySelectorAll('button').forEach(b => b.style.outline = b.dataset.src === src ? '3px solid #6a14f5' : ''); if (alt && !alt.value) alt.value = a || ''; };
+    const draw = async () => {
+      try {
+        const im = (await api('media')).media;
+        grid.innerHTML = im.map(f => `<button type="button" data-src="${esc(f.path)}" data-alt="${esc(f.alt || '')}" style="padding:0;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#f4f4f5;cursor:pointer;aspect-ratio:4/3"><img src="${esc(f.path)}" alt="" style="width:100%;height:100%;object-fit:cover"></button>`).join('') || 'No images yet. Upload one.';
+        grid.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.src, b.dataset.alt));
+      } catch (e) { grid.textContent = e.message; }
+    };
+    draw();
+    d.querySelector('input[type=file]').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      grid.innerHTML = 'Uploading…';
+      try { const path = await uploadImage(f); toast('Uploaded'); await draw(); pick(path, ''); } catch (x) { toast(x.message, 'e'); draw(); }
+    };
+    const done = v => { d.close(); d.remove(); resolve(v); };
+    d.querySelector('[data-x=no]').onclick = () => done(null);
+    d.oncancel = () => done(null);
+    ok.onclick = () => { const g = k => (d.querySelector(`[data-x=${k}]`) || {}).value || ''; done({ src: chosen, alt: alt ? g('alt') : chosenAlt, size: g('size'), pos: g('pos'), cap: g('cap'), href: g('href') }); };
+  });
+}
+// Keep only what the website can show; drop scripts, event handlers and pasted Word/Docs styling.
+const RT_OK = /^(p|h2|h3|h4|strong|b|em|i|u|s|a|ul|ol|li|blockquote|br|img|table|thead|tbody|tr|th|td|hr|span|figure|figcaption|div)$/;
+function rtClean(html) {
+  const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html'), root = doc.body.firstChild;
+  const walk = el => {
+    [...el.children].forEach(c => {
+      const tag = c.tagName.toLowerCase();
+      if (/^(script|style|iframe|object|embed|meta|link|title)$/.test(tag)) { c.remove(); return; }
+      walk(c);
+      if (!RT_OK.test(tag)) { if (tag === 'h1') { const h = doc.createElement('h2'); h.append(...c.childNodes); c.replaceWith(h); } else c.replaceWith(...c.childNodes); return; }
+      [...c.attributes].forEach(a => {
+        const n = a.name.toLowerCase(), v = a.value;
+        const keep = (n === 'href' && tag === 'a' && !/^\s*javascript:/i.test(v)) || (n === 'target' && tag === 'a') || (n === 'rel' && tag === 'a')
+          || ((n === 'src' || n === 'alt' || n === 'width' || n === 'height') && tag === 'img') || (n === 'colspan' || n === 'rowspan')
+          || (n === 'class' && /^(btn|gh|note|sz-s|sz-l|sz-xl|img-left|img-right|img-full|img-small|\s)+$/.test(v))
+          || (n === 'style' && /^\s*text-align:\s*(left|center|right|justify);?\s*$/i.test(v));
+        if (!keep) c.removeAttribute(a.name);
+      });
+      if (tag === 'span' && !c.attributes.length) c.replaceWith(...c.childNodes);
+    });
+  };
+  walk(root);
+  return root.innerHTML.replace(/<p><br><\/p>$/, '').trim();
+}
+const RT_BTN = (k, label, title) => `<button type="button" data-c="${k}" title="${title}" aria-label="${title}">${label}</button>`;
+function richEd(o, k) {
+  const box = mk('div', `<div class="rtb">
+      <select data-s="block" title="Text style"><option value="p">Paragraph</option><option value="h2">Heading</option><option value="h3">Subheading</option><option value="h4">Small heading</option><option value="blockquote">Quote</option></select>
+      <select data-s="size" title="Text size"><option value="">Size</option><option value="sz-s">Small</option><option value="">Normal</option><option value="sz-l">Large</option><option value="sz-xl">Extra large</option></select>
+      <span class="sep"></span>${RT_BTN('bold', '<b>B</b>', 'Bold')}${RT_BTN('italic', '<i>I</i>', 'Italic')}${RT_BTN('underline', '<u>U</u>', 'Underline')}${RT_BTN('strikeThrough', '<s>S</s>', 'Strikethrough')}
+      <select data-s="case" title="Capital and small letters"><option value="">Aa</option><option value="up">UPPERCASE</option><option value="low">lowercase</option><option value="title">Title Case</option><option value="sent">Sentence case</option></select>
+      <span class="sep"></span>${RT_BTN('justifyLeft', '⯇', 'Align left')}${RT_BTN('justifyCenter', '≡', 'Centre')}${RT_BTN('justifyRight', '⯈', 'Align right')}${RT_BTN('justifyFull', '☰', 'Justify')}
+      <span class="sep"></span>${RT_BTN('insertUnorderedList', '•', 'Bullet list')}${RT_BTN('insertOrderedList', '1.', 'Numbered list')}
+      <span class="sep"></span>${RT_BTN('link', '🔗', 'Link: make the selected text clickable')}${RT_BTN('unlink', '⛓', 'Remove link')}${RT_BTN('button', 'Button', 'Insert a button')}
+      ${RT_BTN('image', '🖼 Image', 'Insert an image')}${RT_BTN('table', '▦ Table', 'Insert a table')}
+      <span class="tbx" hidden>${RT_BTN('row', '+Row', 'Add a row below')}${RT_BTN('col', '+Col', 'Add a column right')}${RT_BTN('delrow', '−Row', 'Delete this row')}${RT_BTN('delcol', '−Col', 'Delete this column')}</span>
+      ${RT_BTN('note', '✎ Box', 'Highlighted box')}${RT_BTN('hr', '—', 'Divider line')}
+      <span class="sep"></span>${RT_BTN('removeFormat', '⌫', 'Clear formatting')}${RT_BTN('undo', '↶', 'Undo')}${RT_BTN('redo', '↷', 'Redo')}${RT_BTN('html', '&lt;/&gt;', 'Edit HTML')}
+    </div><div class="rtc prose" contenteditable="true"></div><textarea class="rts" hidden></textarea>`, 'rte');
+  const ed = box.querySelector('.rtc'), src = box.querySelector('.rts'), tbx = box.querySelector('.tbx');
+  ed.innerHTML = o[k] || '<p><br></p>';
+  if (!canEdit()) ed.contentEditable = 'false';
+  const sync = () => { o[k] = rtClean(ed.innerHTML); chg(curF); };
+  let saved = null;
+  const save = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) saved = s.getRangeAt(0).cloneRange(); };
+  const restore = () => { ed.focus(); if (saved) { const s = getSelection(); s.removeAllRanges(); s.addRange(saved); } };
+  const cell = () => { const s = getSelection(); const n = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement); return n && ed.contains(n) ? n.closest('td,th') : null; };
+  const state = () => { save(); tbx.hidden = !cell(); };
+  ['keyup', 'mouseup', 'input'].forEach(ev => ed.addEventListener(ev, state));
+  ed.addEventListener('input', sync);
+  ed.addEventListener('paste', e => {
+    const h = e.clipboardData.getData('text/html'), t = e.clipboardData.getData('text/plain');
+    e.preventDefault();
+    document.execCommand('insertHTML', false, h ? rtClean(h) : esc(t).replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>'));
+  });
+  const ins = html => { restore(); document.execCommand('insertHTML', false, html); sync(); };
+  const selText = () => saved ? saved.toString() : '';
+  // wrap the selected text in <span class=...> (font size)
+  const wrapSize = cls => {
+    restore(); const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return toast('Select some text first.', 'e');
+    const r = s.getRangeAt(0), frag = r.extractContents();
+    frag.querySelectorAll && frag.querySelectorAll('span[class^=sz-]').forEach(x => x.replaceWith(...x.childNodes));
+    if (cls) { const sp = document.createElement('span'); sp.className = cls; sp.append(frag); r.insertNode(sp); } else r.insertNode(frag);
+    sync();
+  };
+  const recase = m => {
+    restore(); const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return toast('Select some text first.', 'e');
+    let t = s.toString();
+    t = m === 'up' ? t.toUpperCase() : m === 'low' ? t.toLowerCase() : m === 'title' ? t.toLowerCase().replace(/(^|\s)(\S)/g, (a, b, c) => b + c.toUpperCase()) : t.toLowerCase().replace(/(^\s*|[.!?]\s+)(\S)/g, (a, b, c) => b + c.toUpperCase());
+    document.execCommand('insertText', false, t); sync();
+  };
+  box.querySelector('[data-s=block]').onchange = e => { restore(); document.execCommand('formatBlock', false, '<' + e.target.value + '>'); e.target.value = 'p'; sync(); };
+  box.querySelector('[data-s=size]').onchange = e => { wrapSize(e.target.value); e.target.selectedIndex = 0; };
+  box.querySelector('[data-s=case]').onchange = e => { recase(e.target.value); e.target.value = ''; };
+  box.querySelectorAll('[data-c]').forEach(b => {
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = async () => {
+      const c = b.dataset.c;
+      if (c === 'html') {
+        const on = src.hidden; if (on) { src.value = o[k] || ''; src.rows = 16; } else { ed.innerHTML = rtClean(src.value); sync(); }
+        src.hidden = !on; ed.hidden = on; b.classList.toggle('on', on); return;
+      }
+      if (c === 'link') {
+        const had = selText(); const u = prompt('Link address (https://… or /page):', 'https://'); if (!u || u === 'https://') return;
+        const ext = /^https?:\/\//.test(u) && !/briefboxdigital\.com/.test(u);
+        const a = `<a href="${esc(u)}"${ext ? ' target="_blank" rel="noopener"' : ''}>${had ? esc(had) : esc(u)}</a>`;
+        return ins(a);
+      }
+      if (c === 'button') {
+        const t = prompt('Button text:', 'Book a free call'); if (!t) return;
+        const u = prompt('Button link:', '/contact'); if (!u) return;
+        const out = confirm('Filled (coloured) button? Cancel = outline button.');
+        return ins(`<p><a class="btn${out ? '' : ' gh'}" href="${esc(u)}">${esc(t)}</a></p><p><br></p>`);
+      }
+      if (c === 'image') {
+        const inCell = !!cell(); save();
+        const x = await pickImage({ extra: !inCell }); if (!x || !x.src) return;
+        const cls = [x.size, x.pos].filter(Boolean).join(' ');
+        let img = `<img src="${esc(x.src)}" alt="${esc(x.alt || '')}"${cls ? ` class="${cls}"` : ''}>`;
+        if (x.href) img = `<a href="${esc(x.href)}">${img}</a>`;
+        return ins(inCell ? img : x.cap ? `<figure>${img}<figcaption>${esc(x.cap)}</figcaption></figure><p><br></p>` : img);
+      }
+      if (c === 'table') {
+        const r = Math.min(30, Math.max(1, parseInt(prompt('How many rows (without the heading row)?', '3'), 10) || 0)); if (!r) return;
+        const n = Math.min(8, Math.max(1, parseInt(prompt('How many columns?', '3'), 10) || 0)); if (!n) return;
+        const head = '<tr>' + Array.from({ length: n }, (_, i) => `<th>Heading ${i + 1}</th>`).join('') + '</tr>';
+        const body = Array.from({ length: r }, () => '<tr>' + '<td><br></td>'.repeat(n) + '</tr>').join('');
+        return ins(`<table><thead>${head}</thead><tbody>${body}</tbody></table><p><br></p>`);
+      }
+      if (['row', 'col', 'delrow', 'delcol'].includes(c)) {
+        restore(); const td = cell(); if (!td) return; const tr = td.parentElement, i = [...tr.children].indexOf(td), tbl = td.closest('table');
+        if (c === 'row') { const nr = document.createElement('tr'); nr.innerHTML = '<td><br></td>'.repeat(tr.children.length); (tr.parentElement.tagName === 'THEAD' ? tbl.tBodies[0] || tbl : tr.parentElement).insertBefore(nr, tr.parentElement.tagName === 'THEAD' ? (tbl.tBodies[0] || tbl).firstChild : tr.nextSibling); }
+        if (c === 'col') tbl.querySelectorAll('tr').forEach(row => { const x = document.createElement(row.parentElement.tagName === 'THEAD' ? 'th' : 'td'); x.innerHTML = '<br>'; row.children[i].after(x); });
+        if (c === 'delrow') { tr.remove(); if (!tbl.querySelector('td,th')) tbl.remove(); }
+        if (c === 'delcol') { tbl.querySelectorAll('tr').forEach(row => row.children[i] && row.children[i].remove()); if (!tbl.querySelector('td,th')) tbl.remove(); }
+        sync(); state(); return;
+      }
+      if (c === 'note') { restore(); document.execCommand('formatBlock', false, '<p>'); const s = getSelection(); const p = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest('p'); if (p && ed.contains(p)) p.classList.toggle('note'); sync(); return; }
+      if (c === 'hr') return ins('<hr><p><br></p>');
+      restore(); document.execCommand('styleWithCSS', false, c.startsWith('justify')); document.execCommand(c, false, null); document.execCommand('styleWithCSS', false, false);
+      if (c === 'removeFormat') { const s = getSelection(); const n = s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement); const sp = n && n.closest('span[class^=sz-]'); if (sp && ed.contains(sp)) sp.replaceWith(...sp.childNodes); }
+      sync();
+    };
+  });
+  src.oninput = () => { o[k] = src.value; chg(curF); };
+  return box;
+}
+
 // ------------------------------------------------------------------ history
 async function historyView(w) {
   const names = { site: 'Website settings (homepage, menus, SEO, page texts, tracking)', services: 'Services and pricing', pages: 'Pages', posts: 'Blog', faqs: 'FAQs' };
@@ -371,20 +545,23 @@ function secret(title, value) {
 const hum = k => typeof k === 'number' ? '#' + (k + 1) : String(k).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 const ttl = x => x.name || x.title || x.t || x.q || x.h || x.slug || Object.values(x).find(v => typeof v === 'string') || '';
 const blank = x => Array.isArray(x) ? [] : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).map(k => [k, blank(x[k])])) : typeof x === 'boolean' ? false : typeof x === 'number' ? 0 : '';
-const HP = {'track.gtm':['GTM-XXXXXXX','Google Tag Manager container ID'],'track.ga4':['G-XXXXXXXXXX','GA4 ID. Leave empty if GA4 runs inside GTM'],'track.ads':['AW-XXXXXXXXX','Google Ads conversion ID'],'track.meta':['123456789012345','Meta (Facebook) Pixel ID'],'track.custom':['','Any other tracking script. Loads after cookie consent'],'book.url':['https://calendar.app.google/...','Google Calendar appointment page link'],'forms.endpoint':['https://formspree.io/f/xxxx','Optional. Also emails you each message (messages are always saved in the Inbox)'],'tiers.pay':['https://...','Checkout link (Lemon Squeezy, Paddle, SSLCommerz...). Empty = goes to Contact'],'tiers.price':['$590','Price in US dollars, shown to visitors outside Bangladesh'],'tiers.per':[' one-time','Text after the dollar price, e.g. /month + $190 setup'],'tiers.price_bd':['৳14,900','Price in Bangladeshi taka, shown to visitors in Bangladesh and on the Bangla site. Empty = the dollar price'],'tiers.per_bd':[' one-time','Text after the taka price, e.g. /month + ৳4,900 setup'],'from_bd':['From ৳14,900','Starting price in taka, shown on the service page'],'slug':['','URL part: lowercase letters, numbers and dashes only'],'body':['','HTML content. Use h2, p, ul and a tags'],'service':['','Service slug for internal link, e.g. ai-automation'],'seo_title':['','Shown in Google. 30-60 characters including brand'],'cover':['','Banner image at the top of the page. Upload it in Media Library, then choose it here. Empty = default brand cover'],'address':['','Shown in footer and Organization schema'],'phone':['+44 ...','Shown in footer'],'domain':['https://briefboxdigital.com','Your main address. Used for canonical links, sitemap and social previews'],'cover_alt':['Describe the image, e.g. Team planning an AI automation workflow','Alt text for the cover image: helps Google and screen readers. Empty = the Media Library alt text, then the page heading'],'city':['Dhaka','Shown in Organization schema for Google'],'country':['BD','Two-letter country code, e.g. BD, GB, US']};
+const HP = {'track.gtm':['GTM-XXXXXXX','Google Tag Manager container ID'],'track.ga4':['G-XXXXXXXXXX','GA4 ID. Leave empty if GA4 runs inside GTM'],'track.ads':['AW-XXXXXXXXX','Google Ads conversion ID'],'track.meta':['123456789012345','Meta (Facebook) Pixel ID'],'track.custom':['','Any other tracking script. Loads after cookie consent'],'book.url':['https://calendar.app.google/...','Google Calendar appointment page link'],'forms.endpoint':['https://formspree.io/f/xxxx','Optional. Also emails you each message (messages are always saved in the Inbox)'],'tiers.pay':['https://...','Checkout link (Lemon Squeezy, Paddle, SSLCommerz...). Empty = goes to Contact'],'tiers.price':['$590','Price in US dollars, shown to visitors outside Bangladesh'],'tiers.per':[' one-time','Text after the dollar price, e.g. /month + $190 setup'],'tiers.price_bd':['৳14,900','Price in Bangladeshi taka, shown to visitors in Bangladesh and on the Bangla site. Empty = the dollar price'],'tiers.per_bd':[' one-time','Text after the taka price, e.g. /month + ৳4,900 setup'],'from_bd':['From ৳14,900','Starting price in taka, shown on the service page'],'slug':['','URL part: lowercase letters, numbers and dashes only'],'body':['','Write and style the text with the toolbar: headings, bold, size, capital letters, alignment, links, buttons, images and tables'],'service':['','Service slug for internal link, e.g. ai-automation'],'seo_title':['','Shown in Google. 30-60 characters including brand'],'cover':['','Cover image. Upload any photo: it is resized and cropped to fit automatically. Empty = no cover (blog) or the default brand cover'],'address':['','Shown in footer and Organization schema'],'phone':['+44 ...','Shown in footer'],'domain':['https://briefboxdigital.com','Your main address. Used for canonical links, sitemap and social previews'],'cover_alt':['Describe the image, e.g. Team planning an AI automation workflow','Alt text for the cover image: helps Google and screen readers. Empty = the Media Library alt text, then the page heading'],'city':['Dhaka','Shown in Organization schema for Google'],'country':['BD','Two-letter country code, e.g. BD, GB, US']};
 const isHex = v => /^#[0-9a-f]{6}$/i.test(v);
 const lim = (k, pp) => (k === 'seo_title' || pp === 'home.meta' || /^pg\.\w+\.title$/.test(pp)) ? [30, 60, 'title'] : (/^(description|desc)$/.test(k) || pp === 'meta' || /^pg\.\w+\.desc$/.test(pp)) ? [70, 160, 'description'] : 0;
 function inp(o, k, pp) {
   const v = o[k], set = x => { o[k] = x; chg(curF); }; let i;
   if (k === 'cover') {
-    const g = mk('div', '<input placeholder="/media/cover.jpg"><button type="button" class="btn">Choose image</button>', 'cl'), t = g.children[0], b = g.children[1]; t.value = v || ''; t.oninput = () => set(t.value);
+    const g = mk('div', '<input placeholder="/media/cover.jpg"><button type="button" class="btn">Choose image</button><label class="btn" style="cursor:pointer">Upload<input type="file" accept="image/*" hidden></label><img class="cvp" alt="" hidden>', 'cl'), t = g.children[0], b = g.children[1], up = g.children[2].firstElementChild, pv = g.children[3];
+    const prev = () => { pv.hidden = !t.value; if (t.value) pv.src = t.value; }; prev();
+    t.value = v || ''; prev(); t.oninput = () => { set(t.value); prev(); };
+    up.onchange = async e => { const f = e.target.files[0]; if (!f) return; try { toast('Uploading…'); const path = await uploadImage(f); t.value = path; set(path); prev(); toast('Cover uploaded. It is cropped to fit automatically.'); } catch (x) { toast(x.message, 'e'); } up.value = ''; };
     b.onclick = async () => {
       b.textContent = 'Loading…';
       try {
         const im = (await api('media')).media; if (!im.length) throw 0;
         const s = mk('select', '<option value="">Select an image…</option>' + im.map(f => '<option>' + esc(f.path) + '</option>').join(''));
         s.onchange = () => {
-          t.value = s.value; set(s.value); s.remove();
+          t.value = s.value; set(s.value); s.remove(); prev();
           const f = im.find(x => x.path === t.value), ai = g.closest('.cd, .sbx, details')?.querySelector('[data-k$="cover_alt"]');
           if (f && f.alt && 'cover_alt' in o && !o.cover_alt) { o.cover_alt = f.alt; if (ai) ai.value = f.alt; chg(curF); }
         }; g.after(s);
@@ -396,6 +573,7 @@ function inp(o, k, pp) {
   if (typeof v === 'boolean') { const l = mk('label', '<input type="checkbox"><s></s>', 'sw'); i = l.firstChild; i.checked = v; i.onchange = () => set(i.checked); return l; }
   if (typeof v === 'number') { i = mk('input'); i.type = 'number'; i.value = v; i.oninput = () => set(+i.value); return i; }
   if (isHex(v)) { const g = mk('div', '<input type="color"><input>', 'cl'), c = g.children[0], t = g.children[1]; c.value = t.value = v; c.oninput = () => { t.value = c.value; set(c.value); }; t.oninput = () => { if (isHex(t.value)) { c.value = t.value; set(t.value); } }; return g; }
+  if (k === 'body' && (curF === 'posts' || curF === 'pages' || curF === 'bn')) return richEd(o, k);
   if (String(v).length > 70 || /[\n<]/.test(v) || /^(body|custom|intro|p|a)$/.test(k)) { i = mk('textarea'); i.rows = Math.min(14, Math.max(3, Math.ceil(String(v).length / 80))); i.value = v; i.oninput = () => set(i.value); return i; }
   i = mk('input'); i.value = v ?? ''; i.dataset.k = pp; i.placeholder = (HP[pp] || HP[k] || [])[0] || ''; i.oninput = () => set(i.value); return i;
 }

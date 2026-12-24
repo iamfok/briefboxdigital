@@ -289,3 +289,12 @@ If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Cert
 - **Two prices on every package:** Admin → Pricing has `price` / `per` (US dollars) and `price_bd` / `per_bd` (taka), plus `from_bd` on each service. Visitors in Bangladesh (Cloudflare country BD) and the Bangla site see ৳ first; everyone else sees $. The `৳ BDT / $ USD` switch on the pricing page lets a visitor change it (remembered in the `bb_cur` cookie).
   - If the pricing intro or meta description in Admin → Page Texts still says "Prices are in US dollars", update that line.
 - HR BOX app: the Submit buttons in the Field / Manual / Late popups were blank (brand colour only reached the page, not the popups). Fixed in `public/panel/team.js`.
+
+## Website v9 — new design, blog editor, pricing tabs
+
+- **Design:** calm, minimal agency look in light and dark. Home hero has drawings of the four services instead of long text; inner pages start with a short heading (no small label above it).
+- **Menu:** the top menu shows Services, AI Products and Pricing. Blog, About and Contact are in the footer (and in the phone menu). The footer's Services column hides the AI product links. Language button shows `BN` / `EN`.
+- **Pricing:** four tabs (AI Automation with the AI products, Digital Marketing, Content, Web Development). The ৳/$ switch sits at the top right. Payment terms moved to the bottom of the page. Links like `/pricing#ai-lead-qualifier` open the right tab.
+- **Service pages:** short intro, features, steps, packages on the page itself, and the long text folded into "More about …".
+- **Blog editor (Admin → Blog posts → body):** toolbar for headings, bold/italic/underline, text size, capital/small letters, alignment, lists, links, buttons, images (from the Media Library or upload, with size, position, caption, link), tables (add/remove rows and columns, images inside cells), highlighted box, divider, and an HTML view. The same editor is used for Pages and Bangla pages.
+- **Cover image:** the cover field has an Upload button and a preview. Any size works: the site crops it to fit (16:8 on posts, 16:10 on cards).
