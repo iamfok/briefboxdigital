@@ -21,12 +21,15 @@ const V = [
   { id: 'menus', t: 'Header & Footer', i: 'nav', f: 'site', k: ['nav', 'cta', 'footer', 'social'] },
   { id: 'seo', t: 'SEO & Branding', i: 'seo', f: 'site', k: ['brand', 'domain', 'email', 'phone', 'address', 'city', 'country', 'tagline', 'description', 'theme', 'cover', 'cover_alt'] },
   { id: 'pgs', t: 'Page Texts', i: 'file', f: 'site', k: ['pg'] },
-  { id: 'services', t: 'Services', i: 'svc', f: 'services', list: 1, omit: ['tiers', 'from'] },
-  { id: 'pricing', t: 'Pricing', i: 'tag', f: 'services', list: 1, only: ['from', 'tiers'] },
+  { id: 'services', t: 'Services', i: 'svc', f: 'services', list: 1, omit: ['tiers', 'from', 'from_bd'] },
+  { id: 'pricing', t: 'Pricing', i: 'tag', f: 'services', list: 1, only: ['from', 'from_bd', 'tiers'] },
   { id: 'pages', t: 'Pages', i: 'file', f: 'pages', list: 1 },
   { id: 'posts', t: 'Blog', i: 'pen', f: 'posts', list: 1 },
   { id: 'faqs', t: 'FAQs', i: 'help', f: 'faqs', k: ['home', 'blog', 'pricing'] },
   { id: 'media', t: 'Media Library', i: 'img' },
+  { id: 'bn-site', t: 'Bangla: site texts', i: 'file', f: 'bn', k: ['site', 'faqs'] },
+  { id: 'bn-services', t: 'Bangla: services & packages', i: 'svc', f: 'bn', list: 1, sub: 'services' },
+  { id: 'bn-pages', t: 'Bangla: pages', i: 'file', f: 'bn', list: 1, sub: 'pages' },
   { id: 'le-overview', t: 'Overview', i: 'bolt', need: 'owner', le: 1 },
   { id: 'le-clients', t: 'Clients', i: 'users', need: 'owner', le: 1 },
   { id: 'le-payments', t: 'Payments', i: 'card', need: 'owner', le: 1 },
@@ -39,7 +42,7 @@ const V = [
 ];
 // hidden routes inside Lead Engine
 const HIDDEN = { 'le-a': 'le-clients', 'le-s': 'le-clients', 'le-new': 'le-clients', 'le-product': 'le-products', 'le-plans': 'le-products' };
-const GR = [['Overview', ['dash', 'inbox']], ['Website', ['home', 'menus', 'seo', 'pgs']], ['Content', ['services', 'pricing', 'pages', 'posts', 'faqs', 'media']],
+const GR = [['Overview', ['dash', 'inbox']], ['Website', ['home', 'menus', 'seo', 'pgs']], ['Content', ['services', 'pricing', 'pages', 'posts', 'faqs', 'media']], ['বাংলা (Bangla)', ['bn-site', 'bn-services', 'bn-pages']],
   ['Automations', ['le-overview', 'le-clients', 'le-payments', 'le-products', 'le-billing', 'le-connection']], ['System', ['integ', 'history', 'team']]];
 const allowed = v => !v.need || (v.need === 'owner' ? me.role === 'owner' : me.role !== 'viewer');
 const canEdit = () => me.role === 'owner' || me.role === 'editor';
@@ -159,7 +162,9 @@ const SUB = { dash: 'Overview of your website, SEO health and launch checklist.'
   menus: 'Menus, footer links and social profiles.', seo: 'Company details, default description and brand colours.', pgs: 'Titles, headings and intro text of hub, pricing, blog and contact pages.',
   services: 'Service pages: headings, features, long content, process and FAQs.', pricing: 'Packages and prices. Add a payment link to enable Buy now.', pages: 'About, Privacy, Terms, Cookies and any new page.',
   posts: 'Blog articles. Link to a service to add internal links.', faqs: 'Questions shown on the homepage, blog and pricing pages.', media: 'Upload images and use them in pages and posts.',
-  integ: 'Analytics, ad pixels, form endpoint and booking link.', history: 'Every saved version of your content. Restore any of them.', team: 'Who can sign in to this admin and what they can do.' };
+  integ: 'Analytics, ad pixels, form endpoint and booking link.',
+  'bn-site': 'Bangla text for the menu, homepage, page headings and FAQs at /bn. An empty box shows the English text.', 'bn-services': 'Bangla text for each service and its packages. Prices come from Pricing (৳ and $), not from here.',
+  'bn-pages': 'Bangla About, Privacy, Terms and Cookies. Leave the body empty to show the English page with a short note.', history: 'Every saved version of your content. Restore any of them.', team: 'Who can sign in to this admin and what they can do.' };
 function render() {
   let v = V.find(x => x.id === (HIDDEN[view] || view));
   if (!v || !allowed(v)) { view = 'dash'; params = []; v = V[0]; }
@@ -366,7 +371,7 @@ function secret(title, value) {
 const hum = k => typeof k === 'number' ? '#' + (k + 1) : String(k).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 const ttl = x => x.name || x.title || x.t || x.q || x.h || x.slug || Object.values(x).find(v => typeof v === 'string') || '';
 const blank = x => Array.isArray(x) ? [] : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).map(k => [k, blank(x[k])])) : typeof x === 'boolean' ? false : typeof x === 'number' ? 0 : '';
-const HP = {'track.gtm':['GTM-XXXXXXX','Google Tag Manager container ID'],'track.ga4':['G-XXXXXXXXXX','GA4 ID. Leave empty if GA4 runs inside GTM'],'track.ads':['AW-XXXXXXXXX','Google Ads conversion ID'],'track.meta':['123456789012345','Meta (Facebook) Pixel ID'],'track.custom':['','Any other tracking script. Loads after cookie consent'],'book.url':['https://calendar.app.google/...','Google Calendar appointment page link'],'forms.endpoint':['https://formspree.io/f/xxxx','Optional. Also emails you each message (messages are always saved in the Inbox)'],'tiers.pay':['https://...','Checkout link (Lemon Squeezy, Paddle, SSLCommerz...). Empty = goes to Contact'],'slug':['','URL part: lowercase letters, numbers and dashes only'],'body':['','HTML content. Use h2, p, ul and a tags'],'service':['','Service slug for internal link, e.g. ai-automation'],'seo_title':['','Shown in Google. 30-60 characters including brand'],'cover':['','Banner image at the top of the page. Upload it in Media Library, then choose it here. Empty = default brand cover'],'address':['','Shown in footer and Organization schema'],'phone':['+44 ...','Shown in footer'],'domain':['https://briefboxdigital.com','Your main address. Used for canonical links, sitemap and social previews'],'cover_alt':['Describe the image, e.g. Team planning an AI automation workflow','Alt text for the cover image: helps Google and screen readers. Empty = the Media Library alt text, then the page heading'],'city':['Dhaka','Shown in Organization schema for Google'],'country':['BD','Two-letter country code, e.g. BD, GB, US']};
+const HP = {'track.gtm':['GTM-XXXXXXX','Google Tag Manager container ID'],'track.ga4':['G-XXXXXXXXXX','GA4 ID. Leave empty if GA4 runs inside GTM'],'track.ads':['AW-XXXXXXXXX','Google Ads conversion ID'],'track.meta':['123456789012345','Meta (Facebook) Pixel ID'],'track.custom':['','Any other tracking script. Loads after cookie consent'],'book.url':['https://calendar.app.google/...','Google Calendar appointment page link'],'forms.endpoint':['https://formspree.io/f/xxxx','Optional. Also emails you each message (messages are always saved in the Inbox)'],'tiers.pay':['https://...','Checkout link (Lemon Squeezy, Paddle, SSLCommerz...). Empty = goes to Contact'],'tiers.price':['$590','Price in US dollars, shown to visitors outside Bangladesh'],'tiers.per':[' one-time','Text after the dollar price, e.g. /month + $190 setup'],'tiers.price_bd':['৳14,900','Price in Bangladeshi taka, shown to visitors in Bangladesh and on the Bangla site. Empty = the dollar price'],'tiers.per_bd':[' one-time','Text after the taka price, e.g. /month + ৳4,900 setup'],'from_bd':['From ৳14,900','Starting price in taka, shown on the service page'],'slug':['','URL part: lowercase letters, numbers and dashes only'],'body':['','HTML content. Use h2, p, ul and a tags'],'service':['','Service slug for internal link, e.g. ai-automation'],'seo_title':['','Shown in Google. 30-60 characters including brand'],'cover':['','Banner image at the top of the page. Upload it in Media Library, then choose it here. Empty = default brand cover'],'address':['','Shown in footer and Organization schema'],'phone':['+44 ...','Shown in footer'],'domain':['https://briefboxdigital.com','Your main address. Used for canonical links, sitemap and social previews'],'cover_alt':['Describe the image, e.g. Team planning an AI automation workflow','Alt text for the cover image: helps Google and screen readers. Empty = the Media Library alt text, then the page heading'],'city':['Dhaka','Shown in Organization schema for Google'],'country':['BD','Two-letter country code, e.g. BD, GB, US']};
 const isHex = v => /^#[0-9a-f]{6}$/i.test(v);
 const lim = (k, pp) => (k === 'seo_title' || pp === 'home.meta' || /^pg\.\w+\.title$/.test(pp)) ? [30, 60, 'title'] : (/^(description|desc)$/.test(k) || pp === 'meta' || /^pg\.\w+\.desc$/.test(pp)) ? [70, 160, 'description'] : 0;
 function inp(o, k, pp) {
@@ -429,7 +434,7 @@ function formView(v, w) {
   if (!canEdit()) w.querySelectorAll('input,textarea,select,button').forEach(x => { if (!x.closest('summary')) x.disabled = true; });
 }
 function listView(v, w) {
-  const a = S[v.f], lab = x => x.name || x.title || x.slug || 'Untitled', sub = x => x.date || x.slug || '', wrap = mk('div', '', 'ml'), ls = mk('div', '', 'ls'), ed = mk('div'), L = mk('div');
+  const a = v.sub ? S[v.f][v.sub] : S[v.f], lab = x => x.name || x.title || x.slug || 'Untitled', sub = x => x.date || x.slug || '', wrap = mk('div', '', 'ml'), ls = mk('div', '', 'ls'), ed = mk('div'), L = mk('div');
   const s = mk('input'); s.placeholder = 'Search…'; s.value = q; s.oninput = () => { q = s.value; drawL(); };
   const nb = mk('button', '+ New', 'btn k'); nb.style.cssText = 'width:100%;margin-top:8px;justify-content:center'; nb.disabled = !canEdit();
   nb.onclick = () => {
@@ -445,7 +450,7 @@ function listView(v, w) {
     if (!x) { ed.append(mk('div', 'Nothing here yet. Click “+ New”.', 'cd')); return; }
     const c = mk('div', '', 'cd'), bar = mk('div', '', 'ac'), act = (t, f, k) => { const b = mk('button', t, 'btn sm' + (k || '')); b.onclick = f; b.disabled = !canEdit(); bar.append(b); },
       mv = d => () => { const j = sel + d; if (j < 0 || j >= a.length) return; [a[sel], a[j]] = [a[j], a[sel]]; sel = j; chg(v.f); drawL(); drawE(); };
-    const path = v.f === 'posts' ? '/blog/' + x.slug : v.f === 'services' ? (v.id === 'pricing' ? '/pricing#' + x.slug : '/services/' + x.slug) : '/' + x.slug;
+    const kind = v.sub || v.f, path = (v.f === 'bn' ? '/bn' : '') + (kind === 'posts' ? '/blog/' + x.slug : kind === 'services' ? (v.id === 'pricing' ? '/pricing#' + x.slug : '/services/' + x.slug) : '/' + x.slug);
     c.append(mk('h3', esc(lab(x)) + ` <a class="btn sm" style="margin-left:auto" href="${esc(path)}" target="_blank" rel="noopener">View ${ico('ext')}</a>`)); bar.style.marginBottom = '16px';
     act('↑ Move up', mv(-1)); act('↓ Move down', mv(1));
     act('Duplicate', () => { const n = JSON.parse(JSON.stringify(x)); if (n.slug) n.slug += '-copy'; a.splice(sel + 1, 0, n); sel++; chg(v.f); drawL(); drawE(); });

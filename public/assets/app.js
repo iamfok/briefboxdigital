@@ -10,16 +10,21 @@ function load(){if(loaded)return;loaded=1;gtag('consent','update',{ad_storage:'g
 const cc=d.getElementById('cc'),c=L.getItem('bb_c');c==='y'?load():c||(cc.hidden=false);
 const set=v=>{L.setItem('bb_c',v);cc.hidden=true;v==='y'&&load()};
 function ev(n,p){dataLayer.push({event:n,item:p});if(window.fbq)fbq('trackCustom',n,{item:p})}
+const T=window.BBT||{},de=d.documentElement;
+/* light/dark and $/৳ switches */
+const setCur=v=>{de.setAttribute('data-cur',v);d.cookie='bb_cur='+v+';path=/;max-age=31536000;SameSite=Lax';d.querySelectorAll('.cur [data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur===v))};
 d.addEventListener('click',e=>{const t=e.target;
+  const th=t.closest('[data-theme-tg]');if(th){const v=de.getAttribute('data-theme')==='light'?'dark':'light';de.setAttribute('data-theme',v);try{L.setItem('bb_theme',v)}catch(_){}}
+  const cu=t.closest('.cur [data-cur]');if(cu)setCur(cu.dataset.cur);
   if(t.closest('[data-cy]'))set('y');if(t.closest('[data-cn]'))set('n');if(t.closest('[data-cc]'))cc.hidden=false;
  const v=t.closest('[data-ev]');if(v)ev(v.dataset.ev,v.dataset.p)});
 const pl=new URLSearchParams(location.search).get('plan'),cf=d.getElementById('cf');if(pl&&cf)cf.elements.message.value='I am interested in: '+pl;
 d.querySelectorAll('[data-today]').forEach(i=>i.min=new Date().toISOString().slice(0,10));
 d.querySelectorAll('[data-slots]').forEach(b=>{const h=b.parentNode.querySelector('input[name=time]');for(let t=9;t<=17;t++){const x=document.createElement('button'),v=(t<10?'0':'')+t+':00';x.type='button';x.textContent=v;x.onclick=()=>{b.querySelectorAll('button').forEach(y=>y.classList.remove('on'));x.classList.add('on');h.value=v};b.append(x)}});
-d.querySelectorAll('form[data-form]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(f.elements.time&&!f.elements.time.value)return alert('Please choose a time');const fd=new FormData(f),ep=f.getAttribute('action');if(fd.get('_gotcha'))return;ev('generate_lead',f.dataset.kind);
+d.querySelectorAll('form[data-form]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(f.elements.time&&!f.elements.time.value)return alert(T.pick||'Please choose a time');const fd=new FormData(f),ep=f.getAttribute('action');if(fd.get('_gotcha'))return;ev('generate_lead',f.dataset.kind);
  let ok=0;try{const r=await fetch('/api/forms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:f.dataset.kind,page:location.pathname,fields:Object.fromEntries(fd.entries())})});const j=await r.json().catch(()=>({}));ok=r.ok&&j.stored?1:0}catch(_){}
  if(ep){try{const r=await fetch(ep,{method:'POST',body:fd,headers:{Accept:'application/json'}});if(r.ok)ok=1}catch(_){}}
- if(ok){f.innerHTML='<h3>Thank you!</h3><p class="mu">We received your request and will reply within one business day.</p>';return}
+ if(ok){f.innerHTML='<h3></h3><p class="mu"></p>';f.querySelector('h3').textContent=T.thanks||'Thank you!';f.querySelector('p').textContent=T.sub||'We received your request and will reply within one business day.';return}
  const lines=[...fd.entries()].filter(([k])=>k[0]!=='_').map(([k,v])=>k+': '+v).join('\n');location.href='mailto:'+f.dataset.mail+'?subject='+encodeURIComponent(f.dataset.kind+' from '+fd.get('name'))+'&body='+encodeURIComponent(lines)}));
 /* hero: network background + movable orbit */
 const hb=d.getElementById('hb');if(hb&&!rm){const x=hb.getContext('2d'),cs=getComputedStyle(d.documentElement),c1=cs.getPropertyValue('--c3').trim(),c2=cs.getPropertyValue('--c2').trim();let W,H,N;

@@ -280,3 +280,12 @@ If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Cert
 - **Brand:** two colours (main + second) and one logo upload that becomes two versions (clear background for light screens, white for dark).
 - **Agreements:** clients accept the client agreement before their account is created (older accounts accept once on next sign-in). Employees accept the privacy notice (attendance, location at check-in, face data) before using the app. Full texts: `/legal/client`, `/legal/employee` (`lib/legal.js`; raise `version` to ask again). Have a lawyer review the text.
 - **Bot protection:** hidden trap field + minimum time on sign-up, sign-in, employee sign-in and job applications; sign-in limits per email and per network; optional Cloudflare Turnstile (Admin → Connection → Bot protection).
+
+## Website v8 — light mode, Bangla, taka prices
+
+- **Light / dark:** the ☀️/🌙 button in the header switches the public website. First visit follows the visitor's phone or laptop setting; after that their choice is remembered. Light mode uses the dark-text logos (`/assets/logo-h-dark.png`, `/assets/logo-dark.png`). If you upload your own logo, add `head_dark` / `full_dark` to the logo settings for light mode.
+- **Bangla:** every public page has a Bangla copy at `/bn/...` (`/bn`, `/bn/services/...`, `/bn/pricing`, `/bn/contact`, `/bn/about`). The header button `বাংলা` / `EN` switches language. Google gets `hreflang` links and the sitemap lists both. Blog posts and the legal pages stay in English (a short note says so).
+  - Edit the Bangla text in **Admin → বাংলা (Bangla)**: site texts (menu, homepage, page headings, FAQs), services & packages, pages. An empty box shows the English text. Built-in Bangla text is in `content/bn.json`.
+- **Two prices on every package:** Admin → Pricing has `price` / `per` (US dollars) and `price_bd` / `per_bd` (taka), plus `from_bd` on each service. Visitors in Bangladesh (Cloudflare country BD) and the Bangla site see ৳ first; everyone else sees $. The `৳ BDT / $ USD` switch on the pricing page lets a visitor change it (remembered in the `bb_cur` cookie).
+  - If the pricing intro or meta description in Admin → Page Texts still says "Prices are in US dollars", update that line.
+- HR BOX app: the Submit buttons in the Field / Manual / Late popups were blank (brand colour only reached the page, not the popups). Fixed in `public/panel/team.js`.

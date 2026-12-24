@@ -4,6 +4,7 @@
   "name": "AI Automation",
   "icon": "🤖",
   "from": "From $390",
+  "from_bd": "From ৳9,900",
   "short": "Automate leads, support and operations with AI workflows and agents.",
   "meta": "Custom AI automation for UK, US and EU businesses: lead capture, AI chatbots, CRM and WhatsApp workflows. Audit from $390, builds from $790.",
   "tiers": [
@@ -12,6 +13,8 @@
     "desc": "Find out exactly what to automate first.",
     "price": "$390",
     "per": " one-time",
+    "price_bd": "৳9,900",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -29,6 +32,8 @@
     "desc": "One workflow that removes one job.",
     "price": "$790",
     "per": " one-time",
+    "price_bd": "৳24,900",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -46,6 +51,8 @@
     "desc": "A connected system for leads, support or operations.",
     "price": "$1,890",
     "per": " one-time",
+    "price_bd": "৳59,000",
+    "per_bd": " one-time",
     "pop": true,
     "pay": "",
     "features": [
@@ -62,6 +69,8 @@
     "desc": "AI agents and portals built around your business.",
     "price": "From $3,990",
     "per": " one-time",
+    "price_bd": "From ৳1,49,000",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -79,6 +88,8 @@
     "desc": "Keep every automation running and improving.",
     "price": "From $149",
     "per": "/month",
+    "price_bd": "From ৳4,900",
+    "per_bd": "/month",
     "pop": false,
     "pay": "",
     "features": [
@@ -95,6 +106,8 @@
     "desc": "Your ongoing automation team.",
     "price": "$990",
     "per": "/month",
+    "price_bd": "৳29,000",
+    "per_bd": "/month",
     "pop": false,
     "pay": "",
     "features": [
@@ -211,6 +224,7 @@
   "icon": "🎯",
   "group": "product",
   "from": "From $149/mo",
+  "from_bd": "From ৳4,900/mo",
   "short": "Reply to every lead in seconds, score it with AI and assign it to the right person.",
   "meta": "AI Lead Qualifier: instant WhatsApp and email replies, AI lead scoring (hot, warm, cold) and automatic assignment to your team. Setup $290, from $149/month.",
   "tiers": [
@@ -219,6 +233,8 @@
     "desc": "For small teams getting started.",
     "price": "$149",
     "per": "/month + $290 setup",
+    "price_bd": "৳4,900",
+    "per_bd": "/month + ৳9,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -237,6 +253,8 @@
     "desc": "For teams running ads every month.",
     "price": "$249",
     "per": "/month + $290 setup",
+    "price_bd": "৳8,900",
+    "per_bd": "/month + ৳9,900 setup",
     "pop": true,
     "pay": "",
     "features": [
@@ -254,6 +272,8 @@
     "desc": "For multi-branch or high-volume teams.",
     "price": "$449",
     "per": "/month + $290 setup",
+    "price_bd": "৳14,900",
+    "per_bd": "/month + ৳9,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -346,6 +366,7 @@
   "icon": "📅",
   "group": "product",
   "from": "From $99/mo",
+  "from_bd": "From ৳2,900/mo",
   "short": "Customers book, reschedule and get reminders by chat, without staff answering messages.",
   "meta": "AI appointment booking on WhatsApp, Messenger and your website: free slots, calendar booking, reminders and rescheduling. Setup $190, from $99/month.",
   "tiers": [
@@ -354,6 +375,8 @@
     "desc": "For one person or one location.",
     "price": "$99",
     "per": "/month + $190 setup",
+    "price_bd": "৳2,900",
+    "per_bd": "/month + ৳5,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -370,6 +393,8 @@
     "desc": "For teams and busy clinics.",
     "price": "$179",
     "per": "/month + $190 setup",
+    "price_bd": "৳5,900",
+    "per_bd": "/month + ৳5,900 setup",
     "pop": true,
     "pay": "",
     "features": [
@@ -385,6 +410,8 @@
     "desc": "For high-volume businesses.",
     "price": "$299",
     "per": "/month + $190 setup",
+    "price_bd": "৳9,900",
+    "per_bd": "/month + ৳5,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -477,6 +504,7 @@
   "icon": "🧑‍💼",
   "group": "product",
   "from": "From $149/mo",
+  "from_bd": "From ৳4,900/mo",
   "short": "Screen applicants with AI and automate onboarding, leave and HR questions.",
   "meta": "AI HR automation: CV screening and scoring, interview booking, onboarding, leave requests and HR questions answered by AI. Setup $390, from $149/month.",
   "tiers": [
@@ -485,6 +513,8 @@
     "desc": "Screen applicants automatically.",
     "price": "$149",
     "per": "/month + $390 setup",
+    "price_bd": "৳4,900",
+    "per_bd": "/month + ৳9,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -501,6 +531,8 @@
     "desc": "Hiring plus everyday HR work.",
     "price": "$279",
     "per": "/month + $390 setup",
+    "price_bd": "৳8,900",
+    "per_bd": "/month + ৳9,900 setup",
     "pop": true,
     "pay": "",
     "features": [
@@ -516,6 +548,8 @@
     "desc": "For growing companies.",
     "price": "$449",
     "per": "/month + $390 setup",
+    "price_bd": "৳14,900",
+    "per_bd": "/month + ৳9,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -612,6 +646,7 @@
   "icon": "📲",
   "group": "product",
   "from": "From $149/mo",
+  "from_bd": "From ৳5,900/mo",
   "short": "Posts written, designed and published on schedule, with comments and DMs answered.",
   "meta": "Social media automation: AI-written, designed posts auto-published to Facebook, Instagram, LinkedIn and X, with comment replies. From $149/mo.",
   "tiers": [
@@ -620,6 +655,8 @@
     "desc": "Stay active on two platforms.",
     "price": "$149",
     "per": "/month + $190 setup",
+    "price_bd": "৳5,900",
+    "per_bd": "/month + ৳4,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -636,6 +673,8 @@
     "desc": "Grow on three platforms.",
     "price": "$249",
     "per": "/month + $190 setup",
+    "price_bd": "৳9,900",
+    "per_bd": "/month + ৳4,900 setup",
     "pop": true,
     "pay": "",
     "features": [
@@ -651,6 +690,8 @@
     "desc": "Turn social into a lead channel.",
     "price": "$399",
     "per": "/month + $190 setup",
+    "price_bd": "৳15,900",
+    "per_bd": "/month + ৳4,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -741,6 +782,7 @@
   "name": "Digital Marketing",
   "icon": "📈",
   "from": "From $149",
+  "from_bd": "From ৳3,900",
   "short": "Google Ads, Meta Ads and tracking built for measurable growth.",
   "meta": "Google Ads and Meta Ads management with accurate tracking, creative testing and clear reporting for brands in the USA, UK and Europe.",
   "tiers": [
@@ -749,6 +791,8 @@
     "desc": "See what is wasting your ad budget.",
     "price": "$149",
     "per": " one-time",
+    "price_bd": "৳3,900",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -766,6 +810,8 @@
     "desc": "A clear plan before you spend.",
     "price": "$290",
     "per": " one-time",
+    "price_bd": "৳7,900",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -782,6 +828,8 @@
     "desc": "One platform, managed properly.",
     "price": "$390",
     "per": "/month + $190 setup",
+    "price_bd": "৳12,000",
+    "per_bd": "/month + ৳4,900 setup",
     "pop": false,
     "pay": "",
     "features": [
@@ -800,6 +848,8 @@
     "desc": "Meta and Google working together.",
     "price": "$690",
     "per": "/month + $290 setup",
+    "price_bd": "৳22,000",
+    "per_bd": "/month + ৳7,900 setup",
     "pop": true,
     "pay": "",
     "features": [
@@ -818,6 +868,8 @@
     "desc": "For brands spending $10k+ a month.",
     "price": "$1,190",
     "per": "/month or 10% of spend",
+    "price_bd": "৳39,000",
+    "per_bd": "/month or 10% of spend",
     "pop": false,
     "pay": "",
     "features": [
@@ -930,6 +982,7 @@
   "name": "Content",
   "icon": "✍️",
   "from": "From $390/mo",
+  "from_bd": "From ৳12,000/mo",
   "short": "Blogs, social posts and newsletters that build trust and bring leads.",
   "meta": "Content marketing for brands in the USA, UK and Europe: blog articles, social media content and email newsletters that build trust and generate leads.",
   "tiers": [
@@ -938,6 +991,8 @@
     "desc": "Stay visible every week.",
     "price": "$390",
     "per": "/month",
+    "price_bd": "৳12,000",
+    "per_bd": "/month",
     "pop": false,
     "pay": "",
     "features": [
@@ -954,6 +1009,8 @@
     "desc": "Build momentum across search and social.",
     "price": "$790",
     "per": "/month",
+    "price_bd": "৳25,000",
+    "per_bd": "/month",
     "pop": true,
     "pay": "",
     "features": [
@@ -971,6 +1028,8 @@
     "desc": "Own your category.",
     "price": "$1,490",
     "per": "/month",
+    "price_bd": "৳45,000",
+    "per_bd": "/month",
     "pop": false,
     "pay": "",
     "features": [
@@ -1079,6 +1138,7 @@
   "name": "Web Development",
   "icon": "💻",
   "from": "From $590",
+  "from_bd": "From ৳14,900",
   "short": "Fast, modern, mobile-first websites that convert visitors.",
   "meta": "Fast, mobile-first web development for growing brands in the USA, UK and Europe: landing pages, business websites and e-commerce built to convert.",
   "tiers": [
@@ -1087,6 +1147,8 @@
     "desc": "One page for one offer or campaign.",
     "price": "$590",
     "per": " one-time",
+    "price_bd": "৳14,900",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -1105,6 +1167,8 @@
     "desc": "A professional site for a new or small business.",
     "price": "$990",
     "per": " one-time",
+    "price_bd": "৳29,900",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -1123,6 +1187,8 @@
     "desc": "A lead-generating site you can edit yourself.",
     "price": "$1,890",
     "per": " one-time",
+    "price_bd": "৳59,900",
+    "per_bd": " one-time",
     "pop": true,
     "pay": "",
     "features": [
@@ -1142,6 +1208,8 @@
     "desc": "Online stores, portals and custom features.",
     "price": "From $3,490",
     "per": " one-time",
+    "price_bd": "From ৳1,10,000",
+    "per_bd": " one-time",
     "pop": false,
     "pay": "",
     "features": [
@@ -1160,6 +1228,8 @@
     "desc": "Keep your site fast, safe and up to date.",
     "price": "From $49",
     "per": "/month",
+    "price_bd": "From ৳1,500",
+    "per_bd": "/month",
     "pop": false,
     "pay": "",
     "features": [

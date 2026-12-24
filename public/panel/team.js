@@ -15,8 +15,8 @@ function applyBrand(b) {
   document.title = b.app_name || b.company || 'Employee app';
   const c = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '';
   const c2 = /^#[0-9a-f]{6}$/i.test(b.color2 || '') ? b.color2 : '#ff7a00';
-  app.style.setProperty('--brand-p', c || '#5b2be0'); app.style.setProperty('--brand-s', c2);
-  if (c) { document.body.classList.add('branded'); const r = app.style; r.setProperty('--accent', c); r.setProperty('--accent-soft', `color-mix(in srgb, ${c} 12%, #fff)`); r.setProperty('--grad', `linear-gradient(100deg, ${c}, color-mix(in srgb, ${c} 72%, #fff))`); r.setProperty('--data', c);
+  const R = document.documentElement.style; R.setProperty('--brand-p', c || '#5b2be0'); R.setProperty('--brand-s', c2);
+  if (c) { document.body.classList.add('branded'); const r = R; r.setProperty('--accent', c); r.setProperty('--accent-soft', `color-mix(in srgb, ${c} 12%, #fff)`); r.setProperty('--grad', `linear-gradient(100deg, ${c}, color-mix(in srgb, ${c} 72%, #fff))`); r.setProperty('--data', c);
     let m = document.querySelector('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.append(m); } m.content = '#f6f5fb'; }
   const ap = document.querySelector('link[rel=apple-touch-icon]'); if (ap && b.logo) ap.href = b.logo;
 }

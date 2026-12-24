@@ -12,6 +12,10 @@ export async function GET() {
   const D = String(C.site.domain || '').replace(/\/$/, '');
   const urls = [['/', 1, site], ['/services', .9, svc], ...C.services.map(s => ['/services/' + s.slug, .9, svc]), ['/pricing', .9, svc], ['/blog', .8, sortedPosts(C)[0]?.date || ''],
     ...sortedPosts(C).map(p => ['/blog/' + p.slug, .6, p.updated || p.date]), ...C.pages.filter(p => p.slug).map(p => ['/' + p.slug, p.slug === 'about' ? .7 : .4, pages]), ['/contact', .8, site]];
+  // Bangla pages (/bn/...): everything except blog posts and English-only legal pages
+  const bnPages = new Set((C.bn && C.bn.pages || []).filter(p => p && String(p.body || '').trim()).map(p => '/' + p.slug));
+  const bn = urls.filter(([u]) => !u.startsWith('/blog/') && (!C.pages.some(p => '/' + p.slug === u) || bnPages.has(u))).map(([u, p, m]) => [u === '/' ? '/bn' : '/bn' + u, p, m]);
+  urls.push(...bn);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(([u, p, m]) =>
     `<url><loc>${esc(D + (u === '/' ? '' : u))}</loc>${/^\d{4}-\d{2}-\d{2}/.test(m || '') ? `<lastmod>${String(m).slice(0, 10)}</lastmod>` : ''}<priority>${p}</priority></url>`).join('')}</urlset>`;

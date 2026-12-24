@@ -1,5 +1,5 @@
 // The employee app page (used by /team and /team/<company code>).
-const TEAM_V = '20261207b';
+const TEAM_V = '20261224a';
 export function TeamShell() {
   const V = TEAM_V;
   return (

@@ -1,13 +1,14 @@
-import { getContent } from '@/lib/content';
+import { getPage } from '@/lib/i18n';
 import { pageMeta } from '@/components/site';
 import { BlogView } from '@/components/views';
 
 export const dynamic = 'force-dynamic';
+const LANG = 'en';
 
 export async function generateMetadata() {
-  const C = await getContent(), b = C.site.pg.blog;
+  const C = await getPage(LANG), b = C.site.pg.blog;
   return pageMeta(C.site, { u: '/blog', title: b.title, desc: b.desc, img: b.cover });
 }
 export default async function Page() {
-  return <BlogView C={await getContent()} />;
+  return <BlogView C={await getPage(LANG)} />;
 }
