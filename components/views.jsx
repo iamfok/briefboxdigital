@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Shell, Hl, Faqs, Cta, PostCard, Feat, PageHead, Tiers, Price, Pic, Art, Arrow, iconOf, coverAlt, crumbs, faqLd, bookUrl, domain, latestPosts, CurrencySwitch } from '@/components/site';
+import { Shell, Hl, Faqs, Cta, PostCard, Feat, PageHead, Tiers, Price, Pic, Art, Arrow, iconOf, SKETCH, coverAlt, crumbs, faqLd, bookUrl, domain, latestPosts, CurrencySwitch } from '@/components/site';
 import { sortedPosts } from '@/lib/content';
 
 const bnNum = (C, n) => C.lang === 'bn' ? String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(n);
@@ -11,38 +11,72 @@ const From = ({ s }) => <><span className="p-usd">{s.from}</span><span className
 export function HomeView({ C }) {
   const S = C.site, H = S.home, SV = C.services, book = bookUrl(S), t = C.t;
   const main = SV.filter(MAIN), prod = SV.filter(x => !MAIN(x));
-  const ticker = [...H.ticker, ...H.ticker];
+  const ring = [...(H.ring1 || []), ...(H.ring2 || [])].slice(0, 5);
+  const hp = <input className="hp" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />;
   return (
     <Shell C={C} u="/" ld={[faqLd(C.faqs.home)]}>
-      <section className="hero w">
-        <div className="hx">
-          <h1><Hl s={H.title} /></h1>
-          <p className="lead">{H.sub}</p>
-          <div className="row"><a className="btn lg" href={book} data-ev="schedule">{H.cta1} <Arrow /></a><a className="btn lg gh" href="#services">{H.cta2}</a></div>
-        </div>
-        <div className="bento" aria-hidden="true">
-          {main.slice(0, 4).map((s, i) => <div key={s.slug} className={'bt b' + (i + 1)}><Art k={s.slug} /><span className="bl">{s.name}</span></div>)}
+      <section className="nite">
+        <div className="stars" aria-hidden="true" />
+        <div className="w hero2">
+          <div className="hx">
+            {H.label ? <span className="pill"><i />{H.label}</span> : null}
+            <h1><Hl s={H.title} /></h1>
+            <p className="lead">{H.sub}</p>
+            <div className="row"><a className="btn lg" href={book} data-ev="schedule">{H.cta1} <Arrow /></a><a className="btn lg ghl" href="#services">{H.cta2}</a></div>
+          </div>
+          <div className="hr">
+            <div className="orb" aria-hidden="true">
+              <span className="ov o1" /><span className="ov o2" /><span className="ov o3" />
+              <span className="star0" />
+              {ring.map((x, i) => <span key={i} className={'pl p' + (i + 1)}><b /><em>{x}</em></span>)}
+            </div>
+            <form className="gl" data-form="" data-kind="Growth plan request" data-mail={S.email} method="post" action={S.forms.endpoint || ''}>
+              <p className="glh"><span className="ic sm">{iconOf({ slug: 'ai-automation' })}</span>{H.form_title}</p>
+              {hp}<input type="hidden" name="_subject" defaultValue="Growth plan request" />
+              <label>{t('service')}<select name="service">{main.concat(prod).map(x => <option key={x.slug}>{x.name}</option>)}<option>{t('notSure')}</option></select></label>
+              <div className="g2"><label>{t('name')}<input name="name" required autoComplete="name" /></label>
+                <label>{t('mail')}<input name="email" type="email" required autoComplete="email" /></label></div>
+              <label>{t('wa')}<input name="phone" type="tel" autoComplete="tel" placeholder="+880" /></label>
+              <button className="btn lav" type="submit" data-ev="generate_lead">{H.form_btn}</button>
+              <p className="gln">{H.form_note}</p>
+            </form>
+          </div>
         </div>
       </section>
-      <div className="tk" aria-hidden="true"><div>{ticker.map((x, i) => <span key={i}>{x}</span>)}</div></div>
+
+      {H.stats && H.stats.length ? <div className="w stats">{H.stats.slice(0, 4).map((x, i) => (
+        <div key={i} className={'st' + (i === 3 ? ' dk' : '')}><span className="ic sm">{STAT_IC[i]}</span>{SKETCH['stat' + i]}<b>{x.n}</b><span>{x.l}</span></div>
+      ))}</div> : null}
+
+      {H.paths && H.paths.length ? <section className="w sec">
+        <div className="sh"><p className="ey2">{H.path_label}</p><h2><Hl s={H.path_title} /></h2>{H.path_sub ? <p>{H.path_sub}</p> : null}</div>
+        <div className="paths">{H.paths.slice(0, 2).map((x, i) => (
+          <article key={i} className={'path' + (i === 0 ? ' dk' : '')}>{SKETCH['path' + i]}
+            <h3>{x.t}</h3><p>{x.d}</p>
+            <ul>{(x.items || []).map((it, j) => <li key={j}>{it}</li>)}</ul>
+            {x.u ? <a className={'btn' + (i === 0 ? ' lav' : '')} href={C.p(x.u.split('#')[0]) + (x.u.includes('#') ? '#' + x.u.split('#')[1] : '')}>{x.cta} <Arrow /></a> : null}
+          </article>
+        ))}</div>
+      </section> : null}
 
       <section id="services" className="w sec">
-        <div className="sh"><h2><Hl s={H.svc_title} /></h2><p>{H.svc_sub}</p></div>
-        <div className="svc">{main.map(s => (
-          <a key={s.slug} className="sv" href={C.p(`/services/${s.slug}`)}>
-            <span className="ic">{iconOf(s)}</span>
+        <div className="sh ctr"><p className="ey2">{H.svc_label}</p><h2><Hl s={H.svc_title} /></h2><p>{H.svc_sub}</p></div>
+        <div className="scs">{main.map(s => (
+          <a key={s.slug} className="sc" href={C.p(`/services/${s.slug}`)}>{SKETCH[s.slug]}
             <h3>{s.name}</h3><p>{s.short}</p>
             <span className="sf"><span className="mu sm"><From s={s} /></span><Arrow /></span>
           </a>
         ))}</div>
-        {prod.length ? <div className="prods"><h3 className="ey">{t('aiProducts')}</h3><div className="pl">{prod.map(s => (
-          <a key={s.slug} className="pd" href={C.p(`/services/${s.slug}`)}><span className="ic sm">{iconOf(s)}</span><span><b>{s.name}</b><small className="mu"><From s={s} /></small></span><Arrow /></a>
-        ))}</div></div> : null}
       </section>
 
       <section className="w sec">
-        <div className="sh"><h2><Hl s={H.steps_title} /></h2></div>
+        <div className="sh"><p className="ey2">{H.steps_label}</p><h2><Hl s={H.steps_title} /></h2></div>
         <ol className="steps">{H.steps.map((f, i) => <li key={i}><span className="no">{bnNum(C, two(i + 1))}</span><h3>{String(f.t).replace(/^[\d০-৯]+\.\s*/, '')}</h3><p>{f.d}</p></li>)}</ol>
+      </section>
+
+      <section className="w sec">
+        <div className="sh"><p className="ey2">{H.ex_label}</p><h2><Hl s={H.ex_title} /></h2>{H.ex_sub ? <p>{H.ex_sub}</p> : null}</div>
+        <div className="exs">{H.examples.map((x, i) => <article key={i} className="ex"><Art k={main[i % main.length] ? main[i % main.length].slug : ''} /><h3>{x.t}</h3><p>{x.d}</p></article>)}</div>
       </section>
 
       <section className="w sec">
@@ -50,13 +84,8 @@ export function HomeView({ C }) {
         <div className="why">{H.why.map((f, i) => <div key={i} className="wy"><span className="dot" aria-hidden="true" /><h3>{f.t}</h3><p>{f.d}</p></div>)}</div>
       </section>
 
-      <section className="w sec">
-        <div className="sh"><h2><Hl s={H.ex_title} /></h2><p>{H.ex_sub}</p></div>
-        <div className="exs">{H.examples.map((x, i) => <article key={i} className="ex"><Art k={main[i % main.length] ? main[i % main.length].slug : ''} /><h3>{x.t}</h3><p>{x.d}</p></article>)}</div>
-      </section>
-
       {latestPosts(C, 3).length ? <section className="w sec">
-        <div className="sh row2"><h2><Hl s={H.blog_title} /></h2><a className="more" href={C.p('/blog')}>{t('allPosts')} <Arrow /></a></div>
+        <div className="sh row2"><div><p className="ey2">{H.blog_label}</p><h2><Hl s={H.blog_title} /></h2></div><a className="more" href={C.p('/blog')}>{t('allPosts')} <Arrow /></a></div>
         <div className="posts">{latestPosts(C, 3).map(p => <PostCard key={p.slug} C={C} p={p} />)}</div>
       </section> : null}
       <Faqs list={C.faqs.home} title={H.faq_title} />
@@ -65,6 +94,13 @@ export function HomeView({ C }) {
   );
 }
 
+const STAT_IC = [
+  <svg key="0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z" /><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" /></svg>,
+  <svg key="1" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>,
+  <svg key="2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M8 3v4M16 3v4M3.5 10h17" /></svg>,
+  <svg key="3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></svg>,
+];
+
 export function ServicesHubView({ C }) {
   const S = C.site, hub = S.pg.hub, D = domain(S), t = C.t;
   const main = C.services.filter(MAIN), prod = C.services.filter(x => !MAIN(x));
@@ -72,8 +108,8 @@ export function ServicesHubView({ C }) {
     <Shell C={C} u="/services" ld={[crumbs(D, [[t('home'), C.p('/')], [t('services'), C.p('/services')]])]}>
       <PageHead C={C} h1={hub.h1} intro={hub.intro} img={hub.cover} alt={hub.cover_alt} />
       <section className="w sec tight">
-        <div className="svc">{main.map(s => (
-          <a key={s.slug} className="sv" href={C.p(`/services/${s.slug}`)}><span className="ic">{iconOf(s)}</span><h2 className="h3">{s.name}</h2><p>{s.short}</p>
+        <div className="scs">{main.map(s => (
+          <a key={s.slug} className="sc" href={C.p(`/services/${s.slug}`)}>{SKETCH[s.slug]}<h2 className="h3">{s.name}</h2><p>{s.short}</p>
             <span className="sf"><span className="mu sm"><From s={s} /></span><Arrow /></span></a>
         ))}</div>
         {prod.length ? <div className="prods"><h2 className="ey">{t('aiProducts')}</h2><div className="pl">{prod.map(s => (

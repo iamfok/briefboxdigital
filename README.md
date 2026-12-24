@@ -298,3 +298,9 @@ If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Cert
 - **Service pages:** short intro, features, steps, packages on the page itself, and the long text folded into "More about …".
 - **Blog editor (Admin → Blog posts → body):** toolbar for headings, bold/italic/underline, text size, capital/small letters, alignment, lists, links, buttons, images (from the Media Library or upload, with size, position, caption, link), tables (add/remove rows and columns, images inside cells), highlighted box, divider, and an HTML view. The same editor is used for Pages and Bangla pages.
 - **Cover image:** the cover field has an Upload button and a preview. Any size works: the site crops it to fit (16:8 on posts, 16:10 on cards).
+
+## Website v10 — creative home page
+
+- Home hero is a night-sky band (dark in both modes) with an orbit of the service names, a glass "free growth plan" form (saves to Admin → Inbox as "Growth plan request"), and four stat cards over its bottom edge.
+- New sections: "Two ways to work with us" (services vs ready-made AI products) and service cards with pen-sketch drawings.
+- All new texts are in Admin → Homepage (`label`, `form_*`, `stats`, `path_*`, `paths`, `*_label`) and in Admin → বাংলা for Bangla.

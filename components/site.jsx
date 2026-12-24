@@ -3,7 +3,7 @@
 import { sortedPosts } from '@/lib/content';
 import { withLang, stripLang } from '@/lib/i18n';
 
-export const ASSET_V = '20261228';
+export const ASSET_V = '20261229';
 
 // Images shipped in /public/assets that also have a smaller .webp copy next to them.
 const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;
@@ -246,3 +246,38 @@ export function Tiers({ C, sv }) {
 }
 
 export const latestPosts = (C, n) => sortedPosts(C).slice(0, n);
+
+// ------------------------------------------------------------------ line drawings (pen-sketch style, sit faded in card corners)
+const sk = (d) => <svg className="sk" viewBox="0 0 140 110" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+export const SKETCH = {
+  'ai-automation': sk(<>
+    <rect x="44" y="30" width="44" height="36" rx="10" /><path d="M66 30V20" /><circle cx="66" cy="17" r="3" />
+    <circle cx="57" cy="46" r="4" /><circle cx="75" cy="46" r="4" /><path d="M58 57h16" /><path d="M44 46h-6M88 46h6" />
+    <path d="M52 66v8h28v-8" /><path d="M30 92h80" />
+    <circle cx="16" cy="30" r="6" /><circle cx="124" cy="30" r="6" /><circle cx="18" cy="80" r="5" /><circle cx="122" cy="78" r="5" />
+    <path d="M22 32l16 10M118 32l-16 10M22 77l22-10M117 76l-21-9" strokeDasharray="2 3" />
+    <path d="M100 12l2 4 4 1-4 2-2 4-2-4-4-2 4-1z" /><path d="M28 10l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" /></>),
+  'digital-marketing': sk(<>
+    <path d="M22 52l38-16v40L22 60z" /><path d="M22 52v8M60 36l14-6v52l-14-6" /><path d="M30 61l5 22h9l-4-19" />
+    <path d="M82 46c6 2 6 14 0 16M88 40c11 4 11 24 0 28" />
+    <path d="M96 94V74M106 94V64M116 94V54M126 94V44" /><path d="M92 94h38" />
+    <path d="M96 64l10-12 10 6 12-18" /><path d="M122 40h6v6" />
+    <circle cx="112" cy="18" r="9" /><circle cx="112" cy="18" r="4" /><path d="M112 9V5M112 31v-4" /></>),
+  content: sk(<>
+    <path d="M18 34c14-6 30-6 46 2v56c-16-8-32-8-46-2z" /><path d="M110 34c-14-6-30-6-46 2v56c16-8 32-8 46-2z" />
+    <path d="M26 48c10-3 20-3 30 1M26 58c10-3 20-3 30 1M26 68c10-3 20-3 30 1M72 49c10-4 20-4 30-1M72 59c10-4 20-4 30-1" />
+    <path d="M116 14l10 10-34 34-13 3 3-13z" /><path d="M110 20l10 10" />
+    <rect x="74" y="66" width="26" height="16" rx="4" /><path d="M80 82l-4 6 8-6" /><path d="M80 72h14M80 76h9" /></>),
+  'web-development': sk(<>
+    <rect x="12" y="16" width="100" height="72" rx="8" /><path d="M12 30h100" /><circle cx="21" cy="23" r="2" /><circle cx="29" cy="23" r="2" /><circle cx="37" cy="23" r="2" />
+    <path d="M24 44h40M24 52h30" /><rect x="24" y="60" width="22" height="9" rx="4.5" />
+    <rect x="72" y="40" width="30" height="34" rx="5" /><path d="M72 64l9-9 8 8 5-5 8 8" /><circle cx="94" cy="49" r="3" />
+    <path d="M24 78h70" strokeDasharray="2 3" />
+    <path d="M112 74l16 6-7 3-3 7z" /><path d="M118 96h16M126 92v8" /></>),
+  stat0: sk(<><path d="M70 18l44 22-44 22-44-22z" /><path d="M26 56l44 22 44-22M26 72l44 22 44-22" /></>),
+  stat1: sk(<><circle cx="70" cy="56" r="34" /><path d="M70 34v22l14 10" /><path d="M62 10h16M70 10v12" /><path d="M110 30l6-6" /></>),
+  stat2: sk(<><rect x="28" y="24" width="84" height="70" rx="8" /><path d="M28 42h84M48 16v16M92 16v16" /><path d="M44 56h10M64 56h10M84 56h10M44 70h10M64 70h10M84 70h10M44 84h10" /></>),
+  stat3: sk(<><path d="M70 14l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" /></>),
+  path0: sk(<><path d="M70 12c18 12 26 32 22 56H48c-4-24 4-44 22-56z" /><circle cx="70" cy="40" r="7" /><path d="M48 68l-12 14 16-2M92 68l12 14-16-2" /><path d="M62 74c0 10 4 18 8 22 4-4 8-12 8-22" /></>),
+  path1: sk(<><rect x="30" y="30" width="80" height="54" rx="10" /><rect x="48" y="44" width="44" height="26" rx="6" /><path d="M40 30V18M56 30V18M70 30V18M84 30V18M100 30V18M40 96V84M56 96V84M70 96V84M84 96V84M100 96V84" /><path d="M60 57h20" /></>),
+};

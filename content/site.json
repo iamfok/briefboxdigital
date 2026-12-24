@@ -165,7 +165,63 @@
   "blog_title": "Latest from the *blog*",
   "cta_title": "Ready to *grow*?",
   "cta_sub": "Book a free strategy call and get a clear plan within 48 hours.",
-  "cover": ""
+  "cover": "",
+  "label": "AI-powered growth studio",
+  "form_title": "Get your free growth plan",
+  "form_btn": "Get my free plan",
+  "form_note": "We reply within one business day",
+  "stats": [
+   {
+    "n": "4",
+    "l": "services under one team"
+   },
+   {
+    "n": "24/7",
+    "l": "AI replies to every new lead"
+   },
+   {
+    "n": "48h",
+    "l": "to your written growth plan"
+   },
+   {
+    "n": "Free",
+    "l": "strategy call, no obligation"
+   }
+  ],
+  "path_label": "Two ways to work with us",
+  "path_title": "Support built around where your business is",
+  "path_sub": "Hand us the whole job, or switch on a ready-made AI product in days.",
+  "paths": [
+   {
+    "t": "Done-for-you services",
+    "d": "Strategy, build and monthly management by one team.",
+    "items": [
+     "AI automation and agents",
+     "Meta and Google Ads",
+     "Content and social media",
+     "Websites and landing pages"
+    ],
+    "cta": "See services",
+    "u": "/services"
+   },
+   {
+    "t": "Ready-made AI products",
+    "d": "Set up in about a week, billed monthly, no long contracts.",
+    "items": [
+     "AI Lead Qualifier",
+     "AI Appointment Booking",
+     "AI HR Automation",
+     "Social Media Automation"
+    ],
+    "cta": "See AI product prices",
+    "u": "/pricing#ai-lead-qualifier"
+   }
+  ],
+  "svc_label": "Our services",
+  "steps_label": "How it works",
+  "ex_label": "What we build",
+  "blog_label": "From the blog",
+  "faq_label": "FAQ"
  },
  "book": {
   "url": "https://calendar.app.google/dzGfgd5DMRRqBPdbA"
