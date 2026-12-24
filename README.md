@@ -304,3 +304,8 @@ If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Cert
 - Home hero is a night-sky band (dark in both modes) with an orbit of the service names, a glass "free growth plan" form (saves to Admin → Inbox as "Growth plan request"), and four stat cards over its bottom edge.
 - New sections: "Two ways to work with us" (services vs ready-made AI products) and service cards with pen-sketch drawings.
 - All new texts are in Admin → Homepage (`label`, `form_*`, `stats`, `path_*`, `paths`, `*_label`) and in Admin → বাংলা for Bangla.
+
+## Website v11 — new home hero
+
+- The hero is your design: headline with the hand-drawn underline (draws itself), and on the right the glowing AI box with four live cards (automation flow, ROAS bars, content posts, browser with a clicking cursor). Lines carry little pulses into the box. Images are in `/public/assets/hero/`.
+- Everything moves gently and stops for visitors who turn on "reduce motion".

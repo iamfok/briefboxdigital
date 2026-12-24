@@ -3,7 +3,7 @@
 import { sortedPosts } from '@/lib/content';
 import { withLang, stripLang } from '@/lib/i18n';
 
-export const ASSET_V = '20261229';
+export const ASSET_V = '20261230';
 
 // Images shipped in /public/assets that also have a smaller .webp copy next to them.
 const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;

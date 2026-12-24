@@ -11,37 +11,15 @@ const From = ({ s }) => <><span className="p-usd">{s.from}</span><span className
 export function HomeView({ C }) {
   const S = C.site, H = S.home, SV = C.services, book = bookUrl(S), t = C.t;
   const main = SV.filter(MAIN), prod = SV.filter(x => !MAIN(x));
-  const ring = [...(H.ring1 || []), ...(H.ring2 || [])].slice(0, 5);
-  const hp = <input className="hp" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />;
   return (
     <Shell C={C} u="/" ld={[faqLd(C.faqs.home)]}>
-      <section className="nite">
-        <div className="stars" aria-hidden="true" />
-        <div className="w hero2">
-          <div className="hx">
-            {H.label ? <span className="pill"><i />{H.label}</span> : null}
-            <h1><Hl s={H.title} /></h1>
-            <p className="lead">{H.sub}</p>
-            <div className="row"><a className="btn lg" href={book} data-ev="schedule">{H.cta1} <Arrow /></a><a className="btn lg ghl" href="#services">{H.cta2}</a></div>
-          </div>
-          <div className="hr">
-            <div className="orb" aria-hidden="true">
-              <span className="ov o1" /><span className="ov o2" /><span className="ov o3" />
-              <span className="star0" />
-              {ring.map((x, i) => <span key={i} className={'pl p' + (i + 1)}><b /><em>{x}</em></span>)}
-            </div>
-            <form className="gl" data-form="" data-kind="Growth plan request" data-mail={S.email} method="post" action={S.forms.endpoint || ''}>
-              <p className="glh"><span className="ic sm">{iconOf({ slug: 'ai-automation' })}</span>{H.form_title}</p>
-              {hp}<input type="hidden" name="_subject" defaultValue="Growth plan request" />
-              <label>{t('service')}<select name="service">{main.concat(prod).map(x => <option key={x.slug}>{x.name}</option>)}<option>{t('notSure')}</option></select></label>
-              <div className="g2"><label>{t('name')}<input name="name" required autoComplete="name" /></label>
-                <label>{t('mail')}<input name="email" type="email" required autoComplete="email" /></label></div>
-              <label>{t('wa')}<input name="phone" type="tel" autoComplete="tel" placeholder="+880" /></label>
-              <button className="btn lav" type="submit" data-ev="generate_lead">{H.form_btn}</button>
-              <p className="gln">{H.form_note}</p>
-            </form>
-          </div>
+      <section className="hero3 w">
+        <div className="hx">
+          <h1><HeroTitle s={H.title} /></h1>
+          <p className="lead">{H.sub}</p>
+          <div className="row"><a className="btn lg" href={book} data-ev="schedule">{H.cta1} {UPRIGHT}</a><a className="btn lg gh" href="#services">{H.cta2} {DOWN}</a></div>
         </div>
+        <HeroVisual C={C} main={main} />
       </section>
 
       {H.stats && H.stats.length ? <div className="w stats">{H.stats.slice(0, 4).map((x, i) => (
@@ -91,6 +69,51 @@ export function HomeView({ C }) {
       <Faqs list={C.faqs.home} title={H.faq_title} />
       <Cta C={C} />
     </Shell>
+  );
+}
+
+// Hero heading: the *highlighted* words get the gradient and a hand-drawn underline that draws itself.
+function HeroTitle({ s }) {
+  const parts = String(s ?? '').split(/\*(.+?)\*/g);
+  return <>{parts.map((p, i) => i % 2 ? <span key={i} className="g hl">{p}<svg className="ul" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 80 4, 200 2, 296 9" /></svg></span> : p)}</>;
+}
+const UPRIGHT = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9" /></svg>;
+const DOWN = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>;
+const HI = {
+  layers: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 4.5-9 4.5-9-4.5z" /><path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" /></svg>,
+  mega: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10v4h4l7 5V5L7 10z" /><path d="M18 9a4 4 0 0 1 0 6" /><path d="M6 14l1.5 5h3L9 14" /></svg>,
+  code: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></svg>,
+  mail: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg>,
+  check: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
+  arrow: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>,
+  cursor: <svg viewBox="0 0 24 24"><path d="M4 2l16 8-7 2-3 8z" fill="currentColor" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" /></svg>,
+};
+// The four service cards around the glowing AI box, joined by lines that carry little pulses into the box.
+const WIRES = ['M118 152 C118 222 160 250 214 250', 'M502 168 C502 228 452 252 404 252', 'M112 300 C112 262 160 252 214 266', 'M506 300 C506 262 458 252 404 266'];
+function HeroVisual({ C, main }) {
+  const nm = slug => (main.find(x => x.slug === slug) || {}).name || '';
+  return (
+    <div className="hv" aria-hidden="true">
+      <div className="hvi">
+        <span className="dots" /><span className="halo" />
+        <svg className="wires" viewBox="0 0 620 520">
+          {WIRES.map((d, i) => <g key={i}><path id={'w' + i} d={d} /><circle r="4" className="pulse"><animateMotion dur="2.6s" begin={-i * 0.65 + 's'} repeatCount="indefinite"><mpath href={'#w' + i} /></animateMotion></circle></g>)}
+        </svg>
+        <img className="aibox" src="/assets/hero/ai-box.webp" alt="" width="330" height="395" fetchPriority="high" />
+        <span className="spark s1" /><span className="spark s2" /><span className="spark s3" />
+        <div className="hc c1"><p className="ht"><i className="hic">{HI.layers}</i>{nm('ai-automation')}</p>
+          <div className="flow2"><img src="/assets/hero/avatar.webp" alt="" className="av" /><i className="ar">{HI.arrow}</i><i className="ml">{HI.mail}</i><i className="ar a2">{HI.arrow}</i><i className="ok">{HI.check}</i></div>
+          <span className="pin" /></div>
+        <div className="hc c2"><p className="ht"><i className="hic">{HI.mega}</i>{nm('digital-marketing')}</p>
+          <div className="roas"><b><span className="cnt">4.2</span>×</b> ROAS</div>
+          <div className="bars2">{[18, 30, 42, 58, 76, 96].map((h, i) => <i key={i} style={{ '--h': h + '%', animationDelay: i * 0.12 + 's' }} />)}</div>
+          <span className="pin" /></div>
+        <div className="hc c3"><span className="pin" /><p className="ht"><i className="hic">{HI.layers}</i>{nm('content')}</p>
+          <div className="fan"><span className="pt f1"><img src="/assets/hero/shoe.webp" alt="" /></span><span className="pt f3" /><span className="pt f2"><img src="/assets/hero/model.webp" alt="" /></span></div></div>
+        <div className="hc c4"><span className="pin" /><p className="ht"><i className="hic">{HI.code}</i>{nm('web-development')}</p>
+          <div className="brw"><span className="bd"><i /><i /><i /></span><span className="scr"><img src="/assets/hero/site.webp" alt="" /></span><i className="cur">{HI.cursor}</i></div></div>
+      </div>
+    </div>
   );
 }
 
