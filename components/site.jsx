@@ -2,8 +2,9 @@
 // Styles live in /assets/style.css, behaviour in /assets/app.js.
 import { sortedPosts } from '@/lib/content';
 import { withLang, stripLang } from '@/lib/i18n';
+import { MARK, Deco } from '@/components/art';
 
-export const ASSET_V = '20261230';
+export const ASSET_V = '20270108';
 
 // Images shipped in /public/assets that also have a smaller .webp copy next to them.
 const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;
@@ -18,6 +19,13 @@ const plain = s => String(s ?? '').replace(/\*/g, '').trim();
 // Alt text for a cover: the one typed in the admin, then the Media Library one, then the page heading.
 export const coverAlt = (C, img, alt, h1) => plain(alt) || (C && C.mediaAlt && C.mediaAlt[img]) || plain(h1);
 export const domain = S => String(S.domain || 'https://briefboxdigital.com').replace(/\/$/, '');
+// "Page title | Brand", without repeating the brand when the title already has it.
+export const withBrand = (S, title) => String(title).includes(S.brand) ? String(title) : `${title} | ${S.brand}`;
+// Prices belong on the pricing page only: sentences with an amount are left out of service pages and shown there instead.
+const MONEY = /[$৳£€]\s?\d/;
+const sentences = v => String(v || '').split(/(?<=[.!?।])\s+/);
+export const noPrice = v => MONEY.test(String(v || '')) ? sentences(v).filter(x => !MONEY.test(x)).join(' ').trim() : String(v || '');
+export const onlyPrice = v => sentences(v).filter(x => MONEY.test(x)).join(' ').trim();
 export const bookUrl = S => (S.book && S.book.url) || withLang(S._lang, '/contact');
 // Logo for light mode: the admin's own, else the dark-text version of the built-in logo.
 const darkOf = (src, own, def, alt) => own || (src === def ? alt : src);
@@ -113,24 +121,31 @@ const FOOT_ONLY = ['/blog', '/about', '/contact'];
 const isProduct = (C, u) => C.services.some(s => s.group === 'product' && '/services/' + s.slug === u);
 
 // Header, footer, cookie banner, tracking. Every page is wrapped in this.
-export function Shell({ C, u, ld = [], children }) {
+export function Shell({ C, u, ld = [], k = '', kind = 'WebPage', name = '', children }) {
   const S = C.site, D = domain(S), T = S.theme, L = S.logo, book = bookUrl(S), t = C.t;
   const act = x => u === x || (x !== '/' && u.startsWith(x + '/'));
   const headDark = darkOf(L.head, L.head_dark, '/assets/logo-h.png', '/assets/logo-h-dark.png');
   const fullDark = darkOf(L.full, L.full_dark, '/assets/logo.png', '/assets/logo-dark.png');
   const other = C.lang === 'bn' ? u : withLang('bn', u === '/404' ? '/' : u);
   const nav = (S.nav || []).filter(n => !FOOT_ONLY.includes(n.u));
-  const org = { '@context': 'https://schema.org', '@type': 'Organization', name: S.brand, url: D, ...(C.lang === 'bn' ? { inLanguage: 'bn' } : {}), logo: D + L.full, email: S.email, sameAs: (S.social || []).map(s => s.u) };
+  // One connected description of the business for search engines and AI assistants: organisation, website and this page.
+  const here = D + (C.p(u) === '/' ? '' : C.p(u)), OID = D + '/#organization', WID = D + '/#website';
+  const org = { '@context': 'https://schema.org', '@type': ['Organization', 'ProfessionalService'], '@id': OID, name: S.brand, url: D, logo: D + L.full, image: D + '/assets/og.png', email: S.email, description: S.description, slogan: S.tagline || undefined,
+    areaServed: ['Bangladesh', 'United States', 'United Kingdom', 'Europe'], knowsAbout: C.services.map(s => s.name), sameAs: (S.social || []).map(s => s.u),
+    contactPoint: { '@type': 'ContactPoint', contactType: 'sales', email: S.email, ...(S.phone ? { telephone: S.phone } : {}), availableLanguage: ['English', 'Bengali'] },
+    hasOfferCatalog: { '@type': 'OfferCatalog', name: S.brand + ' services', itemListElement: C.services.map(s => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.name, url: D + C.p('/services/' + s.slug) } })) } };
   if (S.phone) org.telephone = S.phone;
   if (S.address) org.address = { '@type': 'PostalAddress', streetAddress: S.address, ...(S.city ? { addressLocality: S.city } : {}), ...(S.country ? { addressCountry: S.country } : {}) };
-  const graph = [org, ...(u === '/' ? [{ '@context': 'https://schema.org', '@type': 'WebSite', name: S.brand, url: D }] : []), ...ld].filter(Boolean);
-  const vars = `:root{--night:${T.bg};--c1:${T.c1};--c2:${T.c2};--c3:${T.c3}}`.replace(/</g, '');
+  const graph = [org, { '@context': 'https://schema.org', '@type': 'WebSite', '@id': WID, name: S.brand, url: D, publisher: { '@id': OID }, inLanguage: ['en', 'bn'] },
+    ...(u === '/404' ? [] : [{ '@context': 'https://schema.org', '@type': kind, '@id': here + '#webpage', url: here, ...(name ? { name: plain(name) } : {}), isPartOf: { '@id': WID }, about: { '@id': OID }, inLanguage: C.lang }]), ...ld].filter(Boolean);
+  const vars = `:root{--night:${T.bg};--c1:${T.c1};--c2:${T.c2};--c3:${T.c3}}.scene .g1{fill:url(#sg1)}.scene .g2{fill:url(#sg2)}`.replace(/</g, '');
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: boot(C.lang, C.cur) }} />
       <link rel="stylesheet" href={`/assets/style.css?v=${ASSET_V}`} precedence="default" />
       <style dangerouslySetInnerHTML={{ __html: vars }} />
       <JsonLd data={graph} />
+      <svg className="defs" width="0" height="0" aria-hidden="true"><defs><linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1"><stop stopColor="var(--c1)" /><stop offset=".55" stopColor="var(--c3)" /><stop offset="1" stopColor="var(--c2)" /></linearGradient><linearGradient id="sg2" x1="0" y1="1" x2="1" y2="0"><stop stopColor="var(--c1)" stopOpacity=".75" /><stop offset="1" stopColor="var(--c3)" stopOpacity=".35" /></linearGradient></defs></svg>
       <a className="skip" href="#main">{t('skip')}</a>
       <header className="hd"><div className="w hdi">
         <a className="logo" href={C.p('/')}><Pic className="lg-l" src={L.head} alt={`${S.brand} logo`} width={L.hw} height={L.hh} fetchPriority="high" /><Pic className="lg-d" src={headDark} alt={`${S.brand} logo`} width={L.hw} height={L.hh} /></a>
@@ -149,24 +164,8 @@ export function Shell({ C, u, ld = [], children }) {
         <a className="btn sm hcta" href={book} data-ev="schedule">{S.cta}</a>
         <label className="bur" htmlFor="mt" aria-label={t('menu')}><i /><i /></label>
       </div></header>
-      <main id="main">{children}</main>
-      <footer className="ft"><div className="w">
-        <div className="fg">
-          <div className="fa">
-            <a href={C.p('/')} aria-label={`${S.brand} home`}><Pic className="lg-l" src={L.full} alt={S.brand} width={L.fw} height={L.fh} loading="lazy" style={{ width: 150, height: 'auto' }} /><Pic className="lg-d" src={fullDark} alt={S.brand} width={L.fw} height={L.fh} loading="lazy" style={{ width: 150, height: 'auto' }} /></a>
-            <p className="mu">{S.footer.about}</p>
-            <p className="mu sm">
-              <a href={`mailto:${S.email}`}>{S.email}</a>
-              {S.phone ? <><br /><a href={`tel:${String(S.phone).replace(/[^+\d]/g, '')}`}>{S.phone}</a></> : null}
-              {S.address ? <><br />{S.address}</> : null}
-            </p>
-            <div className="so">{(S.social || []).map((s, i) =>
-              <a key={i} href={s.u} target="_blank" rel="noopener noreferrer me" aria-label={s.n}>{s.i}</a>)}</div>
-          </div>
-          {S.footer.cols.map((c, i) => <div key={i}><h3>{c.title}</h3>{(c.links || []).filter(l => !isProduct(C, l.u)).map((l, j) => <NavLink C={C} key={j} n={l} act={act} />)}</div>)}
-        </div>
-        <div className="fb"><span>{S.footer.copy}</span><button className="lk" data-cc="">{t('cookieSet')}</button></div>
-      </div></footer>
+      <main id="main" className={k ? 'pg pg-' + k : 'pg'}>{children}</main>
+      <Footer C={C} act={act} />
       <div id="cc" hidden><p>{t('cookie')}</p>
         <div className="row"><button className="btn sm" data-cy="">{t('accept')}</button><button className="btn sm gh" data-cn="">{t('decline')}</button></div></div>
       <script dangerouslySetInnerHTML={{ __html: 'window.BB=' + JSON.stringify(S.track || {}).replace(/</g, '\\u003c') + ';window.BBT=' + JSON.stringify({ thanks: t('thanks'), sub: t('thanksSub'), pick: t('pickTime') }).replace(/</g, '\\u003c') }} />
@@ -175,27 +174,65 @@ export function Shell({ C, u, ld = [], children }) {
   );
 }
 
-// ------------------------------------------------------------------ sections
-// Top of every inner page: heading, one short line, and an optional right side (switch, buttons, picture).
-export function PageHead({ C, h1, intro, img, alt, side, children }) {
+const SOC = { linkedin: MARK.linkedin, facebook: MARK.facebook, instagram: MARK.instagram };
+export function ContactTiles({ C }) {
+  const S = C.site, t = C.t;
   return (
-    <header className={'ph w' + (img ? ' has' : '')}>
-      <div className="pht">
+    <div className="tiles">
+      <a className="tile" href={`mailto:${S.email}`}><i>{MARK.mail}</i><span><small>{t('email')}</small><b>{S.email}</b></span></a>
+      {S.phone ? <a className="tile" href={`tel:${String(S.phone).replace(/[^+\d]/g, '')}`}><i>{MARK.phone}</i><span><small>{t('phone')}</small><b>{S.phone}</b></span></a> : null}
+      {S.address ? <div className="tile"><i>{MARK.pin}</i><span><small>{t('address')}</small><b>{[S.address, S.city].filter(Boolean).join(', ')}</b></span></div> : null}
+    </div>
+  );
+}
+function Footer({ C, act }) {
+  const S = C.site, L = S.logo, t = C.t;
+  const prod = C.services.filter(s => s.group === 'product').map(s => ({ t: s.name, u: '/services/' + s.slug }));
+  const cols = S.footer.cols.map(c => ({ title: c.title, links: (c.links || []).filter(l => !isProduct(C, l.u)) }));
+  if (prod.length) cols.splice(1, 0, { title: t('aiProducts'), links: prod });
+  return (
+    <footer className="ft">
+      <svg className="fsk" viewBox="0 0 1200 300" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M0 210C180 120 300 280 520 190S900 60 1200 150" /><path d="M0 240C220 160 340 300 560 220S920 100 1200 190" /><path d="M0 270C240 200 380 320 600 250S960 140 1200 230" /></svg>
+      <div className="w">
+        <div className="fg">
+          <div className="fa">
+            <a href={C.p('/')} aria-label={`${S.brand} home`}><Pic src={L.full} alt={S.brand} width={L.fw} height={L.fh} loading="lazy" style={{ width: 170, height: 'auto' }} /></a>
+            <p>{S.footer.about}</p>
+            <div className="so">{(S.social || []).map((s, i) =>
+              <a key={i} href={s.u} target="_blank" rel="noopener noreferrer me" aria-label={s.n}>{SOC[String(s.n).toLowerCase()] || s.i}</a>)}</div>
+          </div>
+          <nav className="fcs" aria-label="Footer">{cols.map((c, i) => <div key={i}><h2 className="fh">{c.title}</h2>{c.links.map((l, j) => <NavLink C={C} key={j} n={l} act={act} />)}</div>)}</nav>
+        </div>
+        <ContactTiles C={C} />
+        <div className="fb"><span>{S.footer.copy}</span><button className="lk" data-cc="">{t('cookieSet')}</button><a className="top" href="#main">{t('top')} {MARK.up}</a></div>
+      </div>
+      <p className="fw" aria-hidden="true">{String(S.brand).split(' ')[0]}</p>
+    </footer>
+  );
+}
+
+// ------------------------------------------------------------------ sections
+// Top of every inner page: a full-width cover picture with the heading on it. Always dark, so it reads the same in both modes.
+export function PageHead({ C, h1, intro, img, alt, top, children }) {
+  const own = !!img && img !== C.site.cover, S = C.site;
+  img = img || S.cover || '';
+  return (
+    <header className="cover">
+      {img ? <Pic className="cvi" src={img} alt={own ? coverAlt(C, img, alt, h1) : ''} width="1600" height="900" fetchPriority="high" /> : null}
+      <div className="w cvt">
+        {top}
         <h1><Hl s={h1} /></h1>
         {intro ? <p className="lead">{intro}</p> : null}
         {children}
       </div>
-      {img ? <figure className="phm"><Pic src={img} alt={coverAlt(C, img, alt, h1)} width="1200" height="800" fetchPriority="high" /></figure> : side ? <div className="phs">{side}</div> : null}
     </header>
   );
 }
-// Old name kept for pages that still use it.
-export const Cover = ({ S, C, h1, intro, img, alt, children }) => <PageHead C={C} h1={h1} intro={intro} img={img} alt={alt}>{children}</PageHead>;
 
-export function Faqs({ list, title }) {
+export function Faqs({ list, title, alt }) {
   if (!list || !list.length) return null;
   return (
-    <section className="w sec faq"><div className="fqh"><h2><Hl s={title} /></h2></div>
+    <section className={'w sec' + (alt ? ' alt' : '')}><Deco l="ring" r="star" /><div className="sh"><h2><Hl s={title} /></h2></div>
       <div className="fq">{list.map((x, i) => <details key={i}><summary>{x.q}</summary><p>{x.a}</p></details>)}</div></section>
   );
 }
@@ -203,18 +240,18 @@ export function Faqs({ list, title }) {
 export function Cta({ C }) {
   const S = C.site, H = S.home;
   return (
-    <section className="w sec"><div className="cta"><div><h2><Hl s={H.cta_title} /></h2><p>{H.cta_sub}</p></div>
+    <section className="w sec"><div className="cta"><svg className="ctk" viewBox="0 0 400 300" fill="none" aria-hidden="true"><circle cx="300" cy="150" r="60" /><circle cx="300" cy="150" r="104" /><circle cx="300" cy="150" r="150" strokeDasharray="3 10" /><path d="M20 230c60-60 90 30 150-20s60-90 120-70" /></svg><div><h2><Hl s={H.cta_title} /></h2><p>{H.cta_sub}</p></div>
       <a className="btn lg inv" href={bookUrl(S)} data-ev="schedule">{S.cta} {ARROW}</a></div></section>
   );
 }
 
-export function PostCard({ C, p, big }) {
+export function PostCard({ C, p, big, h: H = 'h3' }) {
   const img = p.cover || C.site.cover;
   return (
     <article className={'pcard' + (big ? ' big' : '')}>
       <a className="pim" href={C.p(`/blog/${p.slug}`)} tabIndex={-1} aria-hidden="true">{img ? <Pic src={img} alt="" width="800" height="500" loading="lazy" /> : <span className="pph" />}</a>
       <div className="pcb"><p className="meta"><span>{p.tag}</span><time dateTime={p.date}>{p.date}</time></p>
-        <h3><a href={C.p(`/blog/${p.slug}`)} hrefLang="en">{p.title}</a></h3>
+        <H className="h3"><a href={C.p(`/blog/${p.slug}`)} hrefLang="en">{p.title}</a></H>
         {big ? <p className="mu">{p.desc}</p> : null}</div>
     </article>
   );
@@ -229,7 +266,7 @@ export function Price({ t }) {
 
 export function Tiers({ C, sv }) {
   return (
-    <div className="tiers">{sv.tiers.map((t, i) => {
+    <div className={'tiers t' + (sv.tiers.length % 3 ? sv.tiers.length % 4 ? 3 : 4 : 3)}>{sv.tiers.map((t, i) => {
       const n = sv.name + ' - ' + t.name;
       return (
         <article key={i} className={'tier' + (t.pop ? ' pop' : '')}>

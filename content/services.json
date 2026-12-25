@@ -6,7 +6,7 @@
   "from": "From $390",
   "from_bd": "From ৳9,900",
   "short": "Automate leads, support and operations with AI workflows and agents.",
-  "meta": "Custom AI automation for UK, US and EU businesses: lead capture, AI chatbots, CRM and WhatsApp workflows. Audit from $390, builds from $790.",
+  "meta": "Custom AI automation for UK, US and EU businesses: lead capture, AI chatbots, CRM updates and WhatsApp workflows, built on the tools you already use.",
   "tiers": [
    {
     "name": "Automation Audit",
@@ -226,7 +226,7 @@
   "from": "From $149/mo",
   "from_bd": "From ৳4,900/mo",
   "short": "Reply to every lead in seconds, score it with AI and assign it to the right person.",
-  "meta": "AI Lead Qualifier: instant WhatsApp and email replies, AI lead scoring (hot, warm, cold) and automatic assignment to your team. Setup $290, from $149/month.",
+  "meta": "AI Lead Qualifier: instant WhatsApp and email replies, AI lead scoring (hot, warm, cold) and automatic assignment to the right person on your team.",
   "tiers": [
    {
     "name": "Starter",
@@ -358,7 +358,7 @@
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
    }
   ],
-  "cover": "/assets/uploads/03-ai-automation.jpg"
+  "cover": "/assets/uploads/20-lead-qualifier.jpg"
  },
  {
   "slug": "ai-appointment-booking",
@@ -368,7 +368,7 @@
   "from": "From $99/mo",
   "from_bd": "From ৳2,900/mo",
   "short": "Customers book, reschedule and get reminders by chat, without staff answering messages.",
-  "meta": "AI appointment booking on WhatsApp, Messenger and your website: free slots, calendar booking, reminders and rescheduling. Setup $190, from $99/month.",
+  "meta": "AI appointment booking on WhatsApp, Messenger and your website: free slots, calendar booking, reminders and rescheduling, without staff replies.",
   "tiers": [
    {
     "name": "Basic",
@@ -496,7 +496,7 @@
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
    }
   ],
-  "cover": "/assets/uploads/03-ai-automation.jpg"
+  "cover": "/assets/uploads/21-appointment-booking.jpg"
  },
  {
   "slug": "ai-hr-automation",
@@ -506,7 +506,7 @@
   "from": "From $149/mo",
   "from_bd": "From ৳4,900/mo",
   "short": "Screen applicants with AI and automate onboarding, leave and HR questions.",
-  "meta": "AI HR automation: CV screening and scoring, interview booking, onboarding, leave requests and HR questions answered by AI. Setup $390, from $149/month.",
+  "meta": "AI HR automation: CV screening and scoring, interview booking, onboarding, leave requests and staff HR questions, with people making every decision.",
   "tiers": [
    {
     "name": "Hiring",
@@ -638,7 +638,7 @@
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
    }
   ],
-  "cover": "/assets/uploads/03-ai-automation.jpg"
+  "cover": "/assets/uploads/22-hr-automation.jpg"
  },
  {
   "slug": "social-media-automation",
@@ -648,7 +648,7 @@
   "from": "From $149/mo",
   "from_bd": "From ৳5,900/mo",
   "short": "Posts written, designed and published on schedule, with comments and DMs answered.",
-  "meta": "Social media automation: AI-written, designed posts auto-published to Facebook, Instagram, LinkedIn and X, with comment replies. From $149/mo.",
+  "meta": "Social media automation: AI-written, designed posts published on schedule to Facebook, Instagram, LinkedIn and X, with comment replies.",
   "tiers": [
    {
     "name": "Starter",
@@ -775,7 +775,7 @@
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
    }
   ],
-  "cover": "/assets/uploads/03-ai-automation.jpg"
+  "cover": "/assets/uploads/23-social-automation.jpg"
  },
  {
   "slug": "digital-marketing",
