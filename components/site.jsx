@@ -4,7 +4,7 @@ import { sortedPosts } from '@/lib/content';
 import { withLang, stripLang } from '@/lib/i18n';
 import { MARK, Deco } from '@/components/art';
 
-export const ASSET_V = '20270111';
+export const ASSET_V = '20270112';
 
 // Images shipped in /public/assets that also have a smaller .webp copy next to them.
 const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;
@@ -168,7 +168,7 @@ export function Shell({ C, u, ld = [], k = '', kind = 'WebPage', name = '', chil
       <div id="cc" hidden><p>{t('cookie')}</p>
         <div className="row"><button className="btn sm" data-cy="">{t('accept')}</button><button className="btn sm gh" data-cn="">{t('decline')}</button></div></div>
       <div id="lc" data-mail={S.email} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
-      <script dangerouslySetInnerHTML={{ __html: 'window.BB=' + JSON.stringify(S.track || {}).replace(/</g, '\\u003c') + ';window.BBT=' + JSON.stringify({ thanks: t('thanks'), sub: t('thanksSub'), pick: t('pickTime'), chat: t('chat') }).replace(/</g, '\\u003c') }} />
+      <script dangerouslySetInnerHTML={{ __html: 'window.BB=' + JSON.stringify(S.track || {}).replace(/</g, '\\u003c') + ';window.BBT=' + JSON.stringify({ thanks: t('thanks'), sub: t('thanksSub'), pick: t('pickTime'), human: t('human'), chat: t('chat') }).replace(/</g, '\\u003c') }} />
       <script src={`/assets/app.js?v=${ASSET_V}`} defer />
     </>
   );

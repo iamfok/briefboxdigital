@@ -26,12 +26,15 @@ let key=null;const human=async f=>{if(f.dataset.t0)return;f.dataset.t0=Date.now(
  if(!window.turnstile)await new Promise(r=>{const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=s.onerror=r;d.head.append(s)});
  if(!window.turnstile||!f.isConnected)return;const x=d.createElement('div');x.className='tsb';(f.querySelector('[type=submit]')||f.lastElementChild).before(x);f._ts=window.turnstile.render(x,{sitekey:key,theme:de.getAttribute('data-theme')==='light'?'light':'dark',size:'flexible'})};
 const proof=f=>({t_ms:Date.now()-(+f.dataset.t0||Date.now()),ts_token:f._ts!=null&&window.turnstile?window.turnstile.getResponse(f._ts)||'':''});
-window.BBH={human,proof};
+/* the check runs by itself; give it a few seconds before sending */
+const ready=async f=>{human(f);const t=Date.now();while(key!==''&&Date.now()-t<8000){if(f._ts!=null&&window.turnstile&&window.turnstile.getResponse(f._ts))return;await new Promise(r=>setTimeout(r,250))}};
+const said=(j,m)=>j.human?(T.human||'Please complete the check that you are human, then send again. You can also email us at')+' '+m:j.error||'';
+window.BBH={human,proof,ready,said};
 d.querySelectorAll('form[data-form]').forEach(f=>{f.addEventListener('focusin',()=>human(f));f.addEventListener('pointerdown',()=>human(f));
- f.addEventListener('submit',async e=>{e.preventDefault();if(f.elements.time&&!f.elements.time.value)return alert(T.pick||'Please choose a time');const fd=new FormData(f),bt=f.querySelector('[type=submit]');bt.disabled=true;
+ f.addEventListener('submit',async e=>{e.preventDefault();if(f.elements.time&&!f.elements.time.value)return alert(T.pick||'Please choose a time');const fd=new FormData(f),bt=f.querySelector('[type=submit]');bt.disabled=true;await ready(f);
  let j={},st=0;try{const r=await fetch('/api/forms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:f.dataset.kind,page:location.pathname,fields:Object.fromEntries(fd.entries()),...proof(f)})});st=r.status;j=await r.json().catch(()=>({}))}catch(_){}
  bt.disabled=false;
- if(st>=400&&st<500){let n=f.querySelector('.ferr');if(!n){n=d.createElement('p');n.className='ferr';n.setAttribute('role','alert');bt.before(n)}n.textContent=j.error||'';if(f._ts!=null&&window.turnstile)window.turnstile.reset(f._ts);return}
+ if(st>=400&&st<500){let n=f.querySelector('.ferr');if(!n){n=d.createElement('p');n.className='ferr';n.setAttribute('role','alert');bt.before(n)}n.textContent=said(j,f.dataset.mail);if(f._ts!=null&&window.turnstile)window.turnstile.reset(f._ts);return}
  let ok=!!j.stored;if(j.forward){try{const r=await fetch(j.forward,{method:'POST',body:fd,headers:{Accept:'application/json'}});if(r.ok)ok=true}catch(_){}}
  if(ok){ev('generate_lead',f.dataset.kind);f.innerHTML='<h3></h3><p class="mu"></p>';f.querySelector('h3').textContent=T.thanks||'Thank you!';f.querySelector('p').textContent=T.sub||'We received your request and will reply within one business day.';return}
  const lines=[...fd.entries()].filter(([k])=>k[0]!=='_').map(([k,v])=>k+': '+v).join('\n');location.href='mailto:'+f.dataset.mail+'?subject='+encodeURIComponent(f.dataset.kind+' from '+fd.get('name'))+'&body='+encodeURIComponent(lines)})});
@@ -89,7 +92,7 @@ const bt=el('button','lcb');bt.type='button';bt.innerHTML=I.chat+'<i hidden></i>
 const p=el('div','lcp');p.id='lcp';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-label',T.title);
 const hd=el('div','lch'),tt=el('div');tt.append(el('b','',T.title),el('small','',T.sub));const cx=el('button','lcx');cx.type='button';cx.innerHTML=I.x;cx.setAttribute('aria-label',T.close);hd.append(tt,cx);
 const log=el('div','lcl');log.setAttribute('role','log');log.setAttribute('aria-live','polite');const ft=el('div','lcf');p.append(hd,log,ft);box.append(p,bt);
-const api=async(u,b)=>{const r=await fetch('/api/chat/'+u,{method:b?'POST':'GET',headers:{...(b?{'Content-Type':'application/json'}:{}),...(tok?{'x-chat':tok}:{})},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||T.fail+' '+box.dataset.mail);e.st=r.status;throw e}return j};
+const api=async(u,b)=>{const r=await fetch('/api/chat/'+u,{method:b?'POST':'GET',headers:{...(b?{'Content-Type':'application/json'}:{}),...(tok?{'x-chat':tok}:{})},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.human?window.BBH.said(j,box.dataset.mail):j.error||T.fail+' '+box.dataset.mail);e.st=r.status;throw e}return j};
 const bub=(who,x)=>{const n=el('div','lcm '+who);n.append(el('span','sr',(who==='v'?T.you:T.us)+': '),d.createTextNode(x));log.append(n);log.scrollTop=log.scrollHeight};
 const badge=()=>{const i=bt.querySelector('i');i.hidden=!unread;i.textContent=unread};
 const put=(ms,quiet)=>ms.forEach(m=>{if(seen.has(m.id))return;seen.add(m.id);last=Math.max(last,m.id);bub(m.who,m.text);if(m.who==='a'&&!open&&!quiet){unread++;badge()}});
@@ -98,7 +101,7 @@ const err=x=>{let n=ft.querySelector('.ferr');if(!n){n=el('p','ferr');n.setAttri
 const inp=(n,l,type)=>{const w=el('label','',l),i=type==='area'?el('textarea'):el('input');i.name=n;i.required=true;if(type==='area'){i.rows=3;i.maxLength=2000}else{i.type=type;i.autocomplete=n;i.maxLength=120}w.append(i);return w};
 function start(){log.textContent='';bub('a',T.hi);ft.textContent='';const f=el('form','lcs');const hp=el('input','hp');hp.name='website';hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');
  const b=el('button','btn',T.go);b.type='submit';f.append(inp('name',T.name,'text'),inp('email',T.mail,'email'),inp('text',T.msg,'area'),hp,b);ft.append(f);window.BBH.human(f);
- f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const r=await api('start',{...Object.fromEntries(new FormData(f)),page:location.pathname,...window.BBH.proof(f)});tok=r.token;LS.set(tok);log.textContent='';bub('a',T.hi);talk();put(r.messages);bub('a',T.got);window.dataLayer&&dataLayer.push({event:'live_chat'});poll()}catch(x){err(x.message);b.disabled=false;if(f._ts!=null&&window.turnstile)window.turnstile.reset(f._ts)}}}
+ f.onsubmit=async e=>{e.preventDefault();b.disabled=true;await window.BBH.ready(f);try{const r=await api('start',{...Object.fromEntries(new FormData(f)),page:location.pathname,...window.BBH.proof(f)});tok=r.token;LS.set(tok);log.textContent='';bub('a',T.hi);talk();put(r.messages);bub('a',T.got);window.dataLayer&&dataLayer.push({event:'live_chat'});poll()}catch(x){err(x.message);b.disabled=false;if(f._ts!=null&&window.turnstile)window.turnstile.reset(f._ts)}}}
 function talk(){ft.textContent='';const f=el('form','lct'),i=el('textarea');i.name='text';i.rows=1;i.maxLength=2000;i.placeholder=T.type;i.setAttribute('aria-label',T.type);const b=el('button','lcg');b.type='submit';b.innerHTML=I.go;b.setAttribute('aria-label',T.send);f.append(i,b);ft.append(f);
  i.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();f.requestSubmit()}};
  f.onsubmit=async e=>{e.preventDefault();const x=i.value.trim();if(!x||b.disabled)return;b.disabled=true;try{await api('send',{text:x});i.value='';const n=ft.querySelector('.ferr');n&&n.remove();await poll()}catch(q){if(q.st===404)end();else err(q.message)}finally{b.disabled=false;i.focus()}}}
