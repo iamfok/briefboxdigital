@@ -21,11 +21,20 @@ d.addEventListener('click',e=>{const t=e.target;
 const pl=new URLSearchParams(location.search).get('plan'),cf=d.getElementById('cf');if(pl&&cf)cf.elements.message.value='I am interested in: '+pl;
 d.querySelectorAll('[data-today]').forEach(i=>i.min=new Date().toISOString().slice(0,10));
 d.querySelectorAll('[data-slots]').forEach(b=>{const h=b.parentNode.querySelector('input[name=time]'),bs=[...b.querySelectorAll('button')];bs.forEach(x=>x.onclick=()=>{bs.forEach(y=>y.setAttribute('aria-pressed',y===x));h.value=x.textContent})});
-d.querySelectorAll('form[data-form]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();if(f.elements.time&&!f.elements.time.value)return alert(T.pick||'Please choose a time');const fd=new FormData(f),ep=f.getAttribute('action');if(fd.get('_gotcha'))return;ev('generate_lead',f.dataset.kind);
- let ok=0;try{const r=await fetch('/api/forms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:f.dataset.kind,page:location.pathname,fields:Object.fromEntries(fd.entries())})});const j=await r.json().catch(()=>({}));ok=r.ok&&j.stored?1:0}catch(_){}
- if(ep){try{const r=await fetch(ep,{method:'POST',body:fd,headers:{Accept:'application/json'}});if(r.ok)ok=1}catch(_){}}
- if(ok){f.innerHTML='<h3></h3><p class="mu"></p>';f.querySelector('h3').textContent=T.thanks||'Thank you!';f.querySelector('p').textContent=T.sub||'We received your request and will reply within one business day.';return}
- const lines=[...fd.entries()].filter(([k])=>k[0]!=='_').map(([k,v])=>k+': '+v).join('\n');location.href='mailto:'+f.dataset.mail+'?subject='+encodeURIComponent(f.dataset.kind+' from '+fd.get('name'))+'&body='+encodeURIComponent(lines)}));
+/* forms: time on the form and the human check (when it is switched on in the admin) travel with the message */
+let key=null;const human=async f=>{if(f.dataset.t0)return;f.dataset.t0=Date.now();try{if(key===null)key=(await(await fetch('/api/bot')).json()).site_key||''}catch(_){key=''}if(!key)return;
+ if(!window.turnstile)await new Promise(r=>{const s=d.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;s.onload=s.onerror=r;d.head.append(s)});
+ if(!window.turnstile||!f.isConnected)return;const x=d.createElement('div');x.className='tsb';(f.querySelector('[type=submit]')||f.lastElementChild).before(x);f._ts=window.turnstile.render(x,{sitekey:key,theme:de.getAttribute('data-theme')==='light'?'light':'dark',size:'flexible'})};
+const proof=f=>({t_ms:Date.now()-(+f.dataset.t0||Date.now()),ts_token:f._ts!=null&&window.turnstile?window.turnstile.getResponse(f._ts)||'':''});
+window.BBH={human,proof};
+d.querySelectorAll('form[data-form]').forEach(f=>{f.addEventListener('focusin',()=>human(f));f.addEventListener('pointerdown',()=>human(f));
+ f.addEventListener('submit',async e=>{e.preventDefault();if(f.elements.time&&!f.elements.time.value)return alert(T.pick||'Please choose a time');const fd=new FormData(f),bt=f.querySelector('[type=submit]');bt.disabled=true;
+ let j={},st=0;try{const r=await fetch('/api/forms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:f.dataset.kind,page:location.pathname,fields:Object.fromEntries(fd.entries()),...proof(f)})});st=r.status;j=await r.json().catch(()=>({}))}catch(_){}
+ bt.disabled=false;
+ if(st>=400&&st<500){let n=f.querySelector('.ferr');if(!n){n=d.createElement('p');n.className='ferr';n.setAttribute('role','alert');bt.before(n)}n.textContent=j.error||'';if(f._ts!=null&&window.turnstile)window.turnstile.reset(f._ts);return}
+ let ok=!!j.stored;if(j.forward){try{const r=await fetch(j.forward,{method:'POST',body:fd,headers:{Accept:'application/json'}});if(r.ok)ok=true}catch(_){}}
+ if(ok){ev('generate_lead',f.dataset.kind);f.innerHTML='<h3></h3><p class="mu"></p>';f.querySelector('h3').textContent=T.thanks||'Thank you!';f.querySelector('p').textContent=T.sub||'We received your request and will reply within one business day.';return}
+ const lines=[...fd.entries()].filter(([k])=>k[0]!=='_').map(([k,v])=>k+': '+v).join('\n');location.href='mailto:'+f.dataset.mail+'?subject='+encodeURIComponent(f.dataset.kind+' from '+fd.get('name'))+'&body='+encodeURIComponent(lines)})});
 })();
 /* pricing tabs: one service group at a time; a #link to a package opens its tab */
 (function(){const tl=document.querySelector('[data-tabs]');if(!tl)return;const tabs=[...tl.querySelectorAll('[data-tab]')],grps=[...document.querySelectorAll('[data-grp]')];
@@ -69,3 +78,31 @@ box.addEventListener('pointermove',e=>{if(calm||e.pointerType!=='mouse')return;c
 (function(){if(!window.IntersectionObserver)return;const ls=[...document.querySelectorAll('.toc a')];
 if(ls.length){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ls.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))}),{rootMargin:'-90px 0px -65% 0px'});ls.forEach(a=>{const h=document.getElementById(a.hash.slice(1));if(h)o.observe(h)})}
 const s=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('off',!e.isIntersecting)));document.querySelectorAll('.scene').forEach(n=>s.observe(n))})();
+
+/* live chat: the conversation is kept in this browser by a random key; new answers are fetched while the page is open */
+(function(){const d=document,box=d.getElementById('lc'),T=(window.BBT||{}).chat;if(!box||!T)return;
+const LS={get:()=>{try{return localStorage.getItem('bb_chat')||''}catch(_){return''}},set:v=>{try{v?localStorage.setItem('bb_chat',v):localStorage.removeItem('bb_chat')}catch(_){}}};
+let tok=LS.get(),last=0,open=false,tm=0,unread=0,busy=false;const seen=new Set();
+const el=(t,c,x)=>{const n=d.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+const I={chat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.8A8.4 8.4 0 1 1 21 11.5z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/></svg>',x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',go:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-6z"/></svg>'};
+const bt=el('button','lcb');bt.type='button';bt.innerHTML=I.chat+'<i hidden></i>';bt.setAttribute('aria-label',T.open);bt.title=T.open;bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-controls','lcp');
+const p=el('div','lcp');p.id='lcp';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-label',T.title);
+const hd=el('div','lch'),tt=el('div');tt.append(el('b','',T.title),el('small','',T.sub));const cx=el('button','lcx');cx.type='button';cx.innerHTML=I.x;cx.setAttribute('aria-label',T.close);hd.append(tt,cx);
+const log=el('div','lcl');log.setAttribute('role','log');log.setAttribute('aria-live','polite');const ft=el('div','lcf');p.append(hd,log,ft);box.append(p,bt);
+const api=async(u,b)=>{const r=await fetch('/api/chat/'+u,{method:b?'POST':'GET',headers:{...(b?{'Content-Type':'application/json'}:{}),...(tok?{'x-chat':tok}:{})},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||T.fail+' '+box.dataset.mail);e.st=r.status;throw e}return j};
+const bub=(who,x)=>{const n=el('div','lcm '+who);n.append(el('span','sr',(who==='v'?T.you:T.us)+': '),d.createTextNode(x));log.append(n);log.scrollTop=log.scrollHeight};
+const badge=()=>{const i=bt.querySelector('i');i.hidden=!unread;i.textContent=unread};
+const put=(ms,quiet)=>ms.forEach(m=>{if(seen.has(m.id))return;seen.add(m.id);last=Math.max(last,m.id);bub(m.who,m.text);if(m.who==='a'&&!open&&!quiet){unread++;badge()}});
+const poll=async()=>{clearTimeout(tm);if(!tok)return;if(!d.hidden&&!busy){busy=true;const first=!last;try{put((await api('poll?after='+last)).messages,first)}catch(e){if(e.st===404){end();return}}finally{busy=false}}tm=setTimeout(poll,open?4000:20000)};
+const err=x=>{let n=ft.querySelector('.ferr');if(!n){n=el('p','ferr');n.setAttribute('role','alert');ft.prepend(n)}n.textContent=x};
+const inp=(n,l,type)=>{const w=el('label','',l),i=type==='area'?el('textarea'):el('input');i.name=n;i.required=true;if(type==='area'){i.rows=3;i.maxLength=2000}else{i.type=type;i.autocomplete=n;i.maxLength=120}w.append(i);return w};
+function start(){log.textContent='';bub('a',T.hi);ft.textContent='';const f=el('form','lcs');const hp=el('input','hp');hp.name='website';hp.tabIndex=-1;hp.autocomplete='off';hp.setAttribute('aria-hidden','true');
+ const b=el('button','btn',T.go);b.type='submit';f.append(inp('name',T.name,'text'),inp('email',T.mail,'email'),inp('text',T.msg,'area'),hp,b);ft.append(f);window.BBH.human(f);
+ f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const r=await api('start',{...Object.fromEntries(new FormData(f)),page:location.pathname,...window.BBH.proof(f)});tok=r.token;LS.set(tok);log.textContent='';bub('a',T.hi);talk();put(r.messages);bub('a',T.got);window.dataLayer&&dataLayer.push({event:'live_chat'});poll()}catch(x){err(x.message);b.disabled=false;if(f._ts!=null&&window.turnstile)window.turnstile.reset(f._ts)}}}
+function talk(){ft.textContent='';const f=el('form','lct'),i=el('textarea');i.name='text';i.rows=1;i.maxLength=2000;i.placeholder=T.type;i.setAttribute('aria-label',T.type);const b=el('button','lcg');b.type='submit';b.innerHTML=I.go;b.setAttribute('aria-label',T.send);f.append(i,b);ft.append(f);
+ i.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();f.requestSubmit()}};
+ f.onsubmit=async e=>{e.preventDefault();const x=i.value.trim();if(!x||b.disabled)return;b.disabled=true;try{await api('send',{text:x});i.value='';const n=ft.querySelector('.ferr');n&&n.remove();await poll()}catch(q){if(q.st===404)end();else err(q.message)}finally{b.disabled=false;i.focus()}}}
+function end(){tok='';LS.set('');last=0;seen.clear();unread=0;badge();start()}
+const show=v=>{open=v;p.hidden=!v;bt.setAttribute('aria-expanded',v);box.classList.toggle('on',v);if(v){unread=0;badge();if(!ft.firstChild){if(tok){log.textContent='';bub('a',T.hi);talk()}else start()}log.scrollTop=log.scrollHeight;const i=ft.querySelector('input,textarea');i&&i.focus();poll()}else bt.focus()};
+bt.onclick=()=>show(!open);cx.onclick=()=>show(false);box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)show(false)});
+if(tok){bub('a',T.hi);talk();poll()}d.addEventListener('visibilitychange',()=>{if(!d.hidden&&tok)poll()})})();

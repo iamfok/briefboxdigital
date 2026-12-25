@@ -1,10 +1,15 @@
 {
- "until": "2026-12-25T08:31:38.431Z",
+ "until": "2026-12-25T09:50:22.919Z",
  "texts": {
+  "bn/faqs/about": [
+   "1voemfutwhd"
+  ],
   "bn/faqs/home": [
+   "dywems5n6n",
    "17tueb4kuf0"
   ],
   "bn/pages/about/body": [
+   "8czom20ruw",
    "1sh5qbgdr9s"
   ],
   "bn/pages/about/desc": [
@@ -46,6 +51,9 @@
   "bn/services/content/meta": [
    "q4pipqjk7h"
   ],
+  "bn/services/content/name": [
+   "aflar05wvg"
+  ],
   "bn/services/digital-marketing/meta": [
    "1ul1blrm3fl"
   ],
@@ -61,8 +69,53 @@
   "bn/services/web-development/meta": [
    "8kftr2ovll"
   ],
+  "bn/site/description": [
+   "11p861jrute"
+  ],
+  "bn/site/footer/about": [
+   "22gju1yfm79"
+  ],
+  "bn/site/home/paths": [
+   "1wly5btk091"
+  ],
+  "bn/site/home/ring1": [
+   "d8214xdaef"
+  ],
+  "bn/site/home/sub": [
+   "23n7zgqw500"
+  ],
+  "bn/site/home/svc_sub": [
+   "28m57bm2f65"
+  ],
+  "bn/site/home/why": [
+   "l4d0g8tx19"
+  ],
   "bn/site/pg/blog/h1": [
    "1e0sjlr5r8f"
+  ],
+  "bn/site/pg/blog/intro": [
+   "h2btcavr58"
+  ],
+  "bn/site/pg/hub/desc": [
+   "y6u6uidi2y"
+  ],
+  "bn/site/pg/hub/h1": [
+   "1mehskgrmty"
+  ],
+  "bn/site/pg/hub/intro": [
+   "21yanv3axo4"
+  ],
+  "bn/site/pg/pricing/desc": [
+   "htoe3vricb"
+  ],
+  "bn/site/pg/pricing/h1": [
+   "28y8prqjdzu"
+  ],
+  "bn/site/tagline": [
+   "1mehskgrmty"
+  ],
+  "faqs/about": [
+   "r7hjdqvun6"
   ],
   "faqs/home": [
    "2c6ngvrlfgk",
@@ -72,16 +125,26 @@
    "282w522wfaw"
   ],
   "pages/about/body": [
+   "17ytzugdy0g",
    "zwetbx20f5"
   ],
   "pages/about/desc": [
    "1r3dmzox5pu"
   ],
+  "pages/privacy/body": [
+   "bkjdpbb1qy"
+  ],
   "pages/privacy/desc": [
    "3711cjc3me"
   ],
+  "pages/terms/body": [
+   "nt8u48h86u"
+  ],
   "posts/content-marketing-for-lead-generation/body": [
    "2673avudj0u"
+  ],
+  "posts/content-marketing-for-lead-generation/tag": [
+   "smnx4u436b"
   ],
   "posts/google-ads-tracking-checklist/body": [
    "1wlbss0ptwg"
@@ -129,6 +192,9 @@
   "services/ai-lead-qualifier/sections": [
    "1ozp1bpe9k6"
   ],
+  "services/content/name": [
+   "smnx4u436b"
+  ],
   "services/digital-marketing/sections": [
    "1lsid8iif5"
   ],
@@ -144,8 +210,26 @@
   "services/web-development/sections": [
    "1qwjtrzet8h"
   ],
+  "site/description": [
+   "wvrlhrc8c7"
+  ],
+  "site/footer/about": [
+   "24d1rk27mlz"
+  ],
+  "site/home/paths": [
+   "1y2e7244a5i"
+  ],
+  "site/home/ring1": [
+   "1aa75rpubzu"
+  ],
+  "site/home/sub": [
+   "19des2r8j1q"
+  ],
   "site/home/svc_sub": [
    "269a7z2es24"
+  ],
+  "site/home/why": [
+   "1qv6pe70uo"
   ],
   "site/pg/blog/desc": [
    "1akvcki3yl9"
@@ -153,14 +237,24 @@
   "site/pg/blog/h1": [
    "20lvabmq42u"
   ],
+  "site/pg/blog/intro": [
+   "1a2h3p5lpnx"
+  ],
   "site/pg/contact/desc": [
    "2ibo4pwjsl"
   ],
   "site/pg/hub/desc": [
+   "do61vzf54u",
    "a82nm2p8uc"
+  ],
+  "site/pg/hub/h1": [
+   "tx6dycdfkw"
   ],
   "site/pg/pricing/desc": [
    "5e5ry4u0rw"
+  ],
+  "site/pg/pricing/h1": [
+   "23schyvgz3l"
   ],
   "site/pg/pricing/intro": [
    "132z65dyqml"
@@ -168,8 +262,10 @@
   "site/pg/pricing/note": [
    "2c6l06y75bu"
   ],
+  "site/tagline": [
+   "43xhn57cw5"
+  ],
   "pages/about/seo_title": [],
-  "bn/pages/about/seo_title": [],
-  "bn/faqs/about": []
+  "bn/pages/about/seo_title": []
  }
 }

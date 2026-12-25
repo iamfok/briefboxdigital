@@ -2,8 +2,8 @@
  "brand": "Briefbox Digital",
  "domain": "https://briefboxdigital.com",
  "email": "hello@briefboxdigital.com",
- "tagline": "AI Automation, Digital Marketing, Content & Web Development",
- "description": "AI automation, digital marketing, content and web development for brands in the USA, UK and Europe. Book a free strategy call with Briefbox Digital.",
+ "tagline": "AI Automation, Digital Marketing, Content Marketing & Web Development",
+ "description": "AI automation, digital marketing, content marketing and web development for brands in the USA, UK and Europe. Book a free strategy call with Briefbox Digital.",
  "logo": {
   "head": "/assets/logo-h.png",
   "hw": 560,
@@ -32,7 +32,7 @@
      "u": "/services/digital-marketing"
     },
     {
-     "t": "Content",
+     "t": "Content Marketing",
      "u": "/services/content"
     },
     {
@@ -85,13 +85,13 @@
   "meta": "AI Automation & Digital Marketing Agency | Briefbox Digital",
   "tag": "AI-powered digital studio",
   "title": "AI & digital growth systems that *win customers*",
-  "sub": "AI automation, digital marketing, content and web development, built to turn visitors into customers across the USA, UK and Europe.",
+  "sub": "AI automation, digital marketing, content marketing and web development, built to turn visitors into customers across the USA, UK and Europe.",
   "cta1": "Book a free call",
   "cta2": "Explore services",
   "ring1": [
    "AI Automation",
    "Digital Marketing",
-   "Content"
+   "Content Marketing"
   ],
   "ring2": [
    "Web Dev",
@@ -119,7 +119,7 @@
    },
    {
     "t": "One team, four disciplines",
-    "d": "Automation, ads, content and web work together instead of living in separate silos."
+    "d": "Automation, ads, content marketing and web work together instead of living in separate silos."
    },
    {
     "t": "Clear scope and pricing",
@@ -198,7 +198,7 @@
     "items": [
      "AI automation and agents",
      "Meta and Google Ads",
-     "Content and social media",
+     "Content marketing and social media",
      "Websites and landing pages"
     ],
     "cta": "See services",
@@ -247,7 +247,7 @@
   }
  ],
  "footer": {
-  "about": "AI automation, digital marketing, content and web development for brands in the USA, UK and Europe.",
+  "about": "AI automation, digital marketing, content marketing and web development for brands in the USA, UK and Europe.",
   "copy": "© 2026 Briefbox Digital. All rights reserved.",
   "cols": [
    {
@@ -282,7 +282,7 @@
       "u": "/services/digital-marketing"
      },
      {
-      "t": "Content",
+      "t": "Content Marketing",
       "u": "/services/content"
      },
      {
@@ -347,14 +347,14 @@
  "pg": {
   "hub": {
    "title": "AI, Marketing & Web Services | Briefbox Digital",
-   "h1": "AI automation, digital marketing, content and web development",
-   "desc": "Briefbox Digital services: AI automation, AI products (lead qualifier, appointment booking, HR, social media), Meta and Google Ads, content and web development.",
+   "h1": "AI automation, digital marketing, content marketing and web development",
+   "desc": "AI automation, ready-made AI products, Meta and Google Ads, content marketing and web development from Briefbox Digital, one team in Dhaka.",
    "intro": "We combine four disciplines so your systems, traffic, content and website all work together. Choose a service to see what is included, how we work and answers to common questions.",
    "cover": "/assets/uploads/17-services.jpg"
   },
   "pricing": {
    "title": "Pricing & Packages | Briefbox Digital",
-   "h1": "Simple pricing for AI, marketing, content and web projects",
+   "h1": "Simple pricing for AI, ads, content marketing and web projects",
    "desc": "Briefbox Digital pricing: AI automation from $390, AI products from $99/mo, Meta and Google Ads from $390/mo, content and websites.",
    "intro": "Clear packages for every service, from a $149 ads audit to complete AI systems. One-time projects are paid 50% to start and 50% on delivery; monthly plans are billed in advance and can be cancelled with 30 days notice unless a minimum term is stated. Prices are in US dollars and exclude taxes such as VAT or sales tax.",
    "note": "Not included unless stated: ad spend, WhatsApp or Meta message fees, AI model usage, third-party software subscriptions, domains and stock images. These are paid by you directly or passed on at cost. Hosting of AI products on our n8n server is included in the monthly fee.",
@@ -364,7 +364,7 @@
    "title": "Blog: AI, Marketing & Web Guides | Briefbox Digital",
    "h1": "AI, marketing and web guides from *Briefbox*",
    "desc": "Practical guides on AI automation, Meta and Google Ads, content marketing and web development from the Briefbox Digital team.",
-   "intro": "Practical guides on AI automation, digital marketing, content and web development.",
+   "intro": "Practical guides on AI automation, digital marketing, content marketing and web development.",
    "cover": "/assets/uploads/08-blog.jpg"
   },
   "contact": {

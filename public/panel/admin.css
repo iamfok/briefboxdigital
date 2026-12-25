@@ -79,3 +79,13 @@ dialog{border:1px solid var(--bd);border-radius:12px;padding:22px;max-width:460p
 .rtc::after{content:"";display:block;clear:both}
 .rts{width:100%;border:0;padding:14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;min-height:340px}
 .cvp{width:160px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+
+/* live chat */
+.chw{display:grid;grid-template-columns:270px 1fr;height:calc(100vh - 200px);min-height:420px;border:1px solid var(--bd);border-radius:12px;background:#fff;overflow:hidden}
+.chl{overflow:auto;border-right:1px solid var(--bd)}.chi{display:grid;gap:2px;width:100%;padding:12px 14px;border:0;border-bottom:1px solid #f0f1f4;background:none;text-align:left;cursor:pointer}.chi:hover{background:#fafafa}.chi.on{background:#f3edff}
+.chi span{display:flex;gap:8px;align-items:center}.chi em{margin-left:auto;font-style:normal;background:var(--c2);color:#1a0d00;border-radius:99px;font-size:11px;font-weight:700;padding:0 7px;line-height:18px}.chi small{color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chi i{width:8px;height:8px;border-radius:50%;background:#d1d5db;flex:none}.chi i.y{background:var(--ok)}
+.chv{display:flex;flex-direction:column;min-width:0;min-height:0}.chn{padding:20px;color:var(--mu)}.chh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:14px 18px;border-bottom:1px solid var(--bd)}.chh small{display:block;color:var(--mu)}.chh a{color:var(--c1)}
+.chg{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:8px}.chm{max-width:75%;padding:9px 13px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}.chm.v{align-self:flex-start;background:#f3f4f6}.chm.a{align-self:flex-end;background:var(--c1);color:#fff}
+.chr{display:flex;gap:8px;padding:12px;border-top:1px solid var(--bd);align-items:flex-end}.chr textarea{font:inherit;resize:none}
+@media(max-width:900px){.chw{grid-template-columns:1fr;height:auto}.chl{max-height:220px;border-right:0;border-bottom:1px solid var(--bd)}.chv{height:60vh}}
+.cd ul.steps{list-style:none;padding-left:0}.cd .steps+p,.cd p+.steps,.cd p+.ac{margin-top:10px}

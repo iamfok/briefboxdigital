@@ -446,7 +446,7 @@ async function human(form) {
   if (!window.turnstile || !form.isConnected) return;
   const box = document.createElement('div'); box.className = 'ts-box'; box.style.margin = '6px 0';
   const btn = form.querySelector('button.primary, button[type=submit]'); if (btn) btn.before(box); else form.append(box);
-  form._ts = window.turnstile.render(box, { sitekey: BOT_KEY, theme: 'light' });
+  form._ts = window.turnstile.render(box, { sitekey: BOT_KEY, theme: form.closest('.au') ? 'dark' : 'light', size: 'flexible' });
 }
 function humanData(form) {
   const o = { t_ms: Date.now() - (+form.dataset.t0 || Date.now()), website: (form.querySelector('input[name=website]') || {}).value || '' };

@@ -376,14 +376,14 @@ const Opts = ({ list }) => <>{list.map(x => <option key={x}>{x}</option>)}</>;
 // Rendered here, not by app.js: React removes elements it did not render itself.
 const SLOTS = [9, 10, 11, 12, 13, 14, 15, 16, 17].map(h => two(h) + ':00');
 export function ContactView({ C }) {
-  const S = C.site, ct = S.pg.contact, D = domain(S), ep = S.forms.endpoint || '', t = C.t;
+  const S = C.site, ct = S.pg.contact, D = domain(S), t = C.t;
   const names = C.services.map(s => s.name);
   const hp = <input className="hp" name="_gotcha" tabIndex={-1} autoComplete="off" aria-hidden="true" />;
   return (
     <Shell C={C} u="/contact" k="contact" kind="ContactPage" name={ct.h1} ld={[crumbs(D, [[t('home'), C.p('/')], [t('contact'), C.p('/contact')]])]}>
       <PageHead C={C} h1={ct.h1} intro={ct.intro} img={ct.cover} alt={ct.cover_alt} />
       <section className="w sec"><Deco l="plus" r="wave" /><ContactTiles C={C} /><div className="two">
-        <form className="card" id="bk" data-form="" data-kind="Booking request" data-mail={S.email} method="post" action={ep}>
+        <form className="card" id="bk" data-form="" data-kind="Booking request" data-mail={S.email} method="post">
           <h2 className="h3">{t('book')}</h2>
           {S.book.url ? <><p><a className="btn" href={S.book.url} target="_blank" rel="noopener" data-ev="schedule">{t('bookNow')}</a></p><p className="mu sm">{t('orReq')}</p></> : null}
           {hp}<input type="hidden" name="_subject" defaultValue="Booking request" />
@@ -395,7 +395,7 @@ export function ContactView({ C }) {
           <div className="fld" role="group" aria-labelledby="slot-l"><span id="slot-l">{t('time')}</span><span className="slots" data-slots="">{SLOTS.map(v => <button key={v} type="button" aria-pressed="false">{v}</button>)}</span><input type="hidden" name="time" /></div>
           <button className="btn" type="submit">{t('reqBook')}</button>
         </form>
-        <form className="card" id="cf" data-form="" data-kind="Message" data-mail={S.email} method="post" action={ep}>
+        <form className="card" id="cf" data-form="" data-kind="Message" data-mail={S.email} method="post">
           <h2 className="h3">{t('send')}</h2>
           {hp}<input type="hidden" name="_subject" defaultValue="New website message" />
           <label>{t('name')}<input name="name" required autoComplete="name" /></label>

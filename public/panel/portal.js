@@ -40,26 +40,48 @@ async function route() {
 }
 
 // ------------------------------------------------------------------ sign in / sign up
+// Example runs shown next to the form, one after another.
+const RUNS = [
+  [['New lead from Meta ads', 'user'], ['AI replied and scored it: hot', 'bolt'], ['Assigned to your sales team', 'check']],
+  [['"Can I come on Tuesday?"', 'chat'], ['AI offered three free times', 'bolt'], ['Booked, with a reminder set', 'check']],
+  [['24 new CVs received', 'file'], ['AI scored every CV', 'bolt'], ['Shortlist ready for you', 'check']],
+];
+Object.assign(ICON, { user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.8A8.4 8.4 0 1 1 21 11.5z"/>' });
+const BOX = `<svg viewBox="0 0 240 270" aria-hidden="true"><defs><linearGradient id="bA" x2="1" y2="1"><stop stop-color="#7a35ff"/><stop offset="1" stop-color="#3a0ca3"/></linearGradient><linearGradient id="bB" y1="1" x2="1" y2="0"><stop stop-color="#5a10d8"/><stop offset="1" stop-color="#b03bf0"/></linearGradient><linearGradient id="bC" x2="1"><stop stop-color="#7d3cff"/><stop offset="1" stop-color="#d0508f"/></linearGradient><radialGradient id="bD"><stop stop-color="#ffd9a8"/><stop offset=".5" stop-color="#ff8a1f"/><stop offset="1" stop-color="#6a14f5"/></radialGradient><linearGradient id="bE" y1="1" x2="0" y2="0"><stop stop-color="#ff8a1f" stop-opacity=".5"/><stop offset="1" stop-color="#a02cf0" stop-opacity="0"/></linearGradient></defs>
+  <g class="au-pl" fill="none" stroke="#bc96fa" stroke-width="1.5"><path d="M120 176 206 215 120 254 34 215Z"/><path d="M120 190 206 229 120 268 34 229Z"/></g>
+  <path d="M120 72 206 111 120 150 34 111Z" fill="url(#bD)"/><path d="M44 111 120 145 196 111 214 38H26Z" fill="url(#bE)"/>
+  <path d="M34 111 120 150V236L34 197Z" fill="url(#bA)"/><path d="M206 111 120 150V236L206 197Z" fill="url(#bB)"/><path d="M34 111 120 150 206 111M120 150V236M34 111V197L120 236 206 197V111" fill="none" stroke="#e9dcff" stroke-width="2" stroke-linejoin="round"/>
+  <text x="163" y="191" text-anchor="middle" transform="translate(0 74) skewY(-24.4)" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="42" fill="#fff">AI</text>
+  <g class="au-lid"><path d="M120 14 206 53 120 92 34 53Z" fill="url(#bC)" stroke="#e9dcff" stroke-width="2" stroke-linejoin="round"/><path d="M34 53V61L120 100 206 61V53L120 92Z" fill="#3a0ca3" stroke="#e9dcff" stroke-width="1.5" stroke-linejoin="round"/></g></svg>`;
+let authLive = null;   // stops the moving background when the page changes
+function authMotion() {
+  if (authLive) authLive();
+  const root = $('.au', app), c = $('canvas', root), x = c.getContext('2d'), feed = $('.au-feed', root), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, P = [], raf = 0, m = null, k = 0;
+  const size = () => { const r = root.getBoundingClientRect(), z = Math.min(devicePixelRatio || 1, 2), w0 = W; W = r.width; H = r.height; c.width = W * z; c.height = H * z; x.setTransform(z, 0, 0, z, 0, 0);
+    if (w0 === undefined || Math.abs(w0 - W) > 80) P = Array.from({ length: Math.min(90, Math.round(W * H / 14000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, a: (Math.random() - .5) * .45, b: (Math.random() - .5) * .45, r: Math.random() * 1.3 + 1 })); };
+  const sp = calm ? .45 : 1;
+  const draw = () => { x.clearRect(0, 0, W, H); x.lineWidth = 1;
+    P.forEach((p, i) => { p.x += p.a * sp; p.y += p.b * sp; if (p.x < 0) p.a = Math.abs(p.a); if (p.x > W) p.a = -Math.abs(p.a); if (p.y < 0) p.b = Math.abs(p.b); if (p.y > H) p.b = -Math.abs(p.b);
+      x.strokeStyle = '#a02cf0'; for (let j = i + 1; j < P.length; j++) { const q = P[j], d = Math.hypot(p.x - q.x, p.y - q.y); if (d < 130) { x.globalAlpha = (1 - d / 130) * .5; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); } }
+      if (m) { const d = Math.hypot(p.x - m.x, p.y - m.y); if (d < 170) { x.strokeStyle = '#ff7a00'; x.globalAlpha = (1 - d / 170) * .6; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(m.x, m.y); x.stroke(); } }
+      x.globalAlpha = .8; x.fillStyle = '#ff7a00'; x.beginPath(); x.arc(p.x, p.y, p.r, 0, 7); x.fill(); }); };
+  const loop = () => { raf = 0; if (!root.isConnected) return stop(); draw(); go(); }, go = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(loop); };
+  const next = () => { feed.innerHTML = '<small class="ex">Example of an automation at work</small>' + RUNS[k++ % RUNS.length].map(([t, i], n) => `<div class="au-row" style="--i:${n}"><i>${ico(i)}</i>${esc(t)}</div>`).join(''); };
+  const ro = new ResizeObserver(() => { size(); draw(); }), t = calm ? 0 : setInterval(() => { if (!document.hidden) next(); }, 5200);
+  root.addEventListener('pointermove', e => { if (calm || e.pointerType !== 'mouse') return; const r = root.getBoundingClientRect(); m = { x: e.clientX - r.left, y: e.clientY - r.top }; root.style.setProperty('--mx', (m.x / r.width * 2 - 1).toFixed(3)); root.style.setProperty('--my', (m.y / r.height * 2 - 1).toFixed(3)); });
+  root.addEventListener('pointerleave', () => { m = null; });
+  const stop = () => { cancelAnimationFrame(raf); clearInterval(t); ro.disconnect(); document.removeEventListener('visibilitychange', go); authLive = null; };
+  authLive = stop; document.addEventListener('visibilitychange', go); size(); next(); ro.observe(root); go();
+}
 function renderAuth(mode) {
-  const reg = mode === 'register';
-  app.innerHTML = `<div class="auth">
-    <aside class="auth-side">
-      <a class="wordmark" href="/"><img src="/assets/logo-h-dark.png" alt="Briefbox Digital" width="400" height="145"></a>
-      <div class="auth-copy"><span class="eyebrow-pill">Client portal</span><h1>Your automations, set up and followed in one place.</h1>
-        <p>Choose the automations you need, connect your tools, pay, and see what each one does for your business.</p></div>
-      <div class="flowcard" aria-hidden="true">
-        <div class="fc-row"><span class="fc-dot ok"></span><b>New lead from Meta ads</b><small>just now</small></div>
-        <div class="fc-row"><span class="fc-dot ai"></span><b>AI qualified: hot lead</b><small>4 sec</small></div>
-        <div class="fc-row"><span class="fc-dot go"></span><b>Assigned to your team on WhatsApp</b><small>6 sec</small></div>
-      </div>
-      <ol class="auth-steps">
-        <li><b>Create your account</b><span>Your company details, in two minutes.</span></li>
-        <li><b>Choose your automations</b><span>Take one, or several together.</span></li>
-        <li><b>Connect and pay</b><span>Fill in each automation's settings and choose a plan.</span></li>
-        <li><b>We check and switch it on</b><span>Usually within one working day.</span></li>
-      </ol>
-    </aside>
-    <main class="auth-main"><form class="auth-form" novalidate>
+  const reg = mode === 'register', ul = '<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 80 4, 200 2, 296 9"/></svg>';
+  app.innerHTML = `<div class="au"><canvas aria-hidden="true"></canvas>
+    <header class="au-top"><a href="/"><img src="/assets/logo-h.png" alt="Briefbox Digital" width="400" height="145"></a><a class="back" href="/">Back to website</a></header>
+    <div class="au-in"><section class="au-l"><h1>${reg ? `Put your busywork on <em>autopilot${ul}</em>` : `Your automations, <em>hard at work${ul}</em>`}</h1>
+      <p>${reg ? 'Create your account, choose an automation and connect your tools. We check the setup and switch it on, usually within one working day.' : 'Sign in to see results, change settings and manage your plans in one place.'}</p>
+      <div class="au-art" aria-hidden="true">${BOX}<div class="au-feed"></div></div></section>
+    <main><form class="auth-form" novalidate>
       <h2>${reg ? 'Create your account' : 'Welcome back'}</h2>
       <p class="muted">${reg ? 'Already have an account? <a href="#/login">Sign in</a>' : 'New to Briefbox? <a href="#/register">Create an account</a>'}</p>
       ${reg ? `<div class="grid2">${field('Your name', 'name', '', { attrs: 'required autocomplete="name"' })}${field('Company name', 'company', '', { attrs: 'required autocomplete="organization"' })}</div>` : ''}
@@ -70,9 +92,12 @@ function renderAuth(mode) {
       <div class="error" id="err" role="alert"></div>
       <button class="btn primary big" type="submit">${reg ? 'Create account' : 'Sign in'}</button>
       ${reg ? '<p class="muted small">Before your account is created you will be asked to read and accept our <a href="/legal/client" target="_blank" rel="noopener">client agreement</a>.</p>' : '<p class="muted small">Forgot your password? Email <a href="mailto:hello@briefboxdigital.com">hello@briefboxdigital.com</a> and we will reset it.</p>'}
-    </form></main></div>`;
-  const form = $('form', app);
-  $('input', form).focus();
+    </form></main></div></div>`;
+  authMotion();
+  const form = $('form', app), pw = form.elements.password;
+  const wrap = document.createElement('span'); wrap.className = 'pwb'; pw.before(wrap); wrap.append(pw); wrap.insertAdjacentHTML('beforeend', '<button type="button" aria-pressed="false">Show</button>');
+  $('button', wrap).onclick = e => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; e.target.textContent = on ? 'Hide' : 'Show'; e.target.setAttribute('aria-pressed', on); };
+  if (matchMedia('(min-width: 1001px)').matches) $('input', form).focus();
   UI.human(form);
   form.onsubmit = async e => {
     e.preventDefault(); $('#err').textContent = '';
@@ -95,7 +120,7 @@ function shell(active, subId) {
   const a = state.me.account, subs = state.me.subs;
   app.innerHTML = `<div class="app">
   <aside class="side" id="side">
-    <a class="logo" href="#/"><img src="/assets/logo-h-dark.png" alt="Briefbox Digital" width="400" height="145"></a>
+    <a class="logo" href="#/"><img src="/assets/logo-h.png" alt="Briefbox Digital" width="400" height="145"></a>
     <nav class="snav" aria-label="Portal">
       <a href="#/" ${active === 'home' ? 'aria-current="page"' : ''}>${ico('home')}Overview</a>
       <div class="sgroup"><span class="slabel">${ico('bolt')}Automations</span>
@@ -110,7 +135,7 @@ function shell(active, subId) {
       <span class="who"><b>${esc(a.name || a.company)}</b><small>${esc(a.email)}</small></span>
       <button class="icon-btn" id="logout" title="Sign out" aria-label="Sign out">${ico('out')}</button></div>
   </aside>
-  <div class="mtop"><button class="icon-btn" id="menu" aria-label="Menu" aria-controls="side">${ico('menu')}</button><img src="/assets/logo-h-dark.png" alt="Briefbox Digital" height="30"></div>
+  <div class="mtop"><button class="icon-btn" id="menu" aria-label="Menu" aria-controls="side">${ico('menu')}</button><img src="/assets/logo-h.png" alt="Briefbox Digital" height="30"></div>
   <div class="page">
     ${a.status === 'suspended' ? note('warn', 'Your account is paused by Briefbox.', 'Contact hello@briefboxdigital.com to switch it back on.') : ''}
     <main id="main"></main>

@@ -309,3 +309,10 @@ If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Cert
 
 - The hero is your design: headline with the hand-drawn underline (draws itself), and on the right the glowing AI box with four live cards (automation flow, ROAS bars, content posts, browser with a clicking cursor). Lines carry little pulses into the box. Images are in `/public/assets/hero/`.
 - Everything moves gently and stops for visitors who turn on "reduce motion".
+
+## Website v12 — live chat, notifications, bot protection, new client portal look
+
+- **Live chat:** website er dan pashe niche button. Answer din **Admin → Live chat** theke, ba Telegram e alert er reply diye.
+- **Notifications:** **Admin → Notifications** e Telegram bot connect korun. Booking, message ar chat er alert ashbe. Email copy er jonno Billing settings e email sending on korte hobe.
+- **Bot protection:** `middleware.js` scanner ar scraper block kore (Google, AI assistant, link preview allowed). Spam form Inbox e "Spam" hishebe thake, alert jay na. Turnstile key **Admin → n8n connection** e diben.
+- **hello@ mail:** Cloudflare → Email → Email Routing e `hello@` address ta nijer inbox e forward korte hobe.

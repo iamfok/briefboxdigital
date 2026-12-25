@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Careers | Briefbox Digital', description: 'Open positions and applications for companies using Briefbox HR automation.', robots: 'noindex,follow', icons: { icon: '/assets/mark.png' } };
 export const viewport = { themeColor: '#f6f5fb', colorScheme: 'light' };
 
-const V = '20270103a';
+const V = '20270111';
 export default function Careers() {
   return (
     <>

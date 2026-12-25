@@ -4,7 +4,7 @@ import { sortedPosts } from '@/lib/content';
 import { withLang, stripLang } from '@/lib/i18n';
 import { MARK, Deco } from '@/components/art';
 
-export const ASSET_V = '20270110';
+export const ASSET_V = '20270111';
 
 // Images shipped in /public/assets that also have a smaller .webp copy next to them.
 const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;
@@ -125,7 +125,6 @@ export function Shell({ C, u, ld = [], k = '', kind = 'WebPage', name = '', chil
   const S = C.site, D = domain(S), T = S.theme, L = S.logo, book = bookUrl(S), t = C.t;
   const act = x => u === x || (x !== '/' && u.startsWith(x + '/'));
   const headDark = darkOf(L.head, L.head_dark, '/assets/logo-h.png', '/assets/logo-h-dark.png');
-  const fullDark = darkOf(L.full, L.full_dark, '/assets/logo.png', '/assets/logo-dark.png');
   const other = C.lang === 'bn' ? u : withLang('bn', u === '/404' ? '/' : u);
   const nav = (S.nav || []).filter(n => !FOOT_ONLY.includes(n.u));
   // One connected description of the business for search engines and AI assistants: organisation, website and this page.
@@ -168,7 +167,8 @@ export function Shell({ C, u, ld = [], k = '', kind = 'WebPage', name = '', chil
       <Footer C={C} act={act} />
       <div id="cc" hidden><p>{t('cookie')}</p>
         <div className="row"><button className="btn sm" data-cy="">{t('accept')}</button><button className="btn sm gh" data-cn="">{t('decline')}</button></div></div>
-      <script dangerouslySetInnerHTML={{ __html: 'window.BB=' + JSON.stringify(S.track || {}).replace(/</g, '\\u003c') + ';window.BBT=' + JSON.stringify({ thanks: t('thanks'), sub: t('thanksSub'), pick: t('pickTime') }).replace(/</g, '\\u003c') }} />
+      <div id="lc" data-mail={S.email} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} />
+      <script dangerouslySetInnerHTML={{ __html: 'window.BB=' + JSON.stringify(S.track || {}).replace(/</g, '\\u003c') + ';window.BBT=' + JSON.stringify({ thanks: t('thanks'), sub: t('thanksSub'), pick: t('pickTime'), chat: t('chat') }).replace(/</g, '\\u003c') }} />
       <script src={`/assets/app.js?v=${ASSET_V}`} defer />
     </>
   );
@@ -196,7 +196,7 @@ function Footer({ C, act }) {
       <div className="w">
         <div className="fg">
           <div className="fa">
-            <a href={C.p('/')} aria-label={`${S.brand} home`}><Pic src={L.full} alt={S.brand} width={L.fw} height={L.fh} loading="lazy" style={{ width: 170, height: 'auto' }} /></a>
+            <a href={C.p('/')} aria-label={`${S.brand} home`}><Pic src={L.head} alt={S.brand} width={L.hw} height={L.hh} loading="lazy" style={{ width: 170, height: 'auto' }} /></a>
             <p>{S.footer.about}</p>
             <div className="so">{(S.social || []).map((s, i) =>
               <a key={i} href={s.u} target="_blank" rel="noopener noreferrer me" aria-label={s.n}>{SOC[String(s.n).toLowerCase()] || s.i}</a>)}</div>

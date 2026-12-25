@@ -17,6 +17,8 @@ readHash();
 const V = [
   { id: 'dash', t: 'Dashboard', i: 'dash' },
   { id: 'inbox', t: 'Inbox', i: 'inbox', need: 'inbox' },
+  { id: 'chats', t: 'Live chat', i: 'pen', need: 'inbox' },
+  { id: 'alerts', t: 'Notifications', i: 'bolt', need: 'owner' },
   { id: 'home', t: 'Homepage', i: 'home', f: 'site', k: ['home'] },
   { id: 'menus', t: 'Header & Footer', i: 'nav', f: 'site', k: ['nav', 'cta', 'footer', 'social'] },
   { id: 'seo', t: 'SEO & Branding', i: 'seo', f: 'site', k: ['brand', 'domain', 'email', 'phone', 'address', 'city', 'country', 'tagline', 'description', 'theme', 'cover', 'cover_alt'] },
@@ -42,8 +44,8 @@ const V = [
 ];
 // hidden routes inside Lead Engine
 const HIDDEN = { 'le-a': 'le-clients', 'le-s': 'le-clients', 'le-new': 'le-clients', 'le-product': 'le-products', 'le-plans': 'le-products' };
-const GR = [['Overview', ['dash', 'inbox']], ['Website', ['home', 'menus', 'seo', 'pgs']], ['Content', ['services', 'pricing', 'pages', 'posts', 'faqs', 'media']], ['বাংলা (Bangla)', ['bn-site', 'bn-services', 'bn-pages']],
-  ['Automations', ['le-overview', 'le-clients', 'le-payments', 'le-products', 'le-billing', 'le-connection']], ['System', ['integ', 'history', 'team']]];
+const GR = [['Overview', ['dash', 'inbox', 'chats']], ['Website', ['home', 'menus', 'seo', 'pgs']], ['Content', ['services', 'pricing', 'pages', 'posts', 'faqs', 'media']], ['বাংলা (Bangla)', ['bn-site', 'bn-services', 'bn-pages']],
+  ['Automations', ['le-overview', 'le-clients', 'le-payments', 'le-products', 'le-billing', 'le-connection']], ['System', ['alerts', 'integ', 'history', 'team']]];
 const allowed = v => !v.need || (v.need === 'owner' ? me.role === 'owner' : me.role !== 'viewer');
 const canEdit = () => me.role === 'owner' || me.role === 'editor';
 
@@ -140,8 +142,10 @@ function shell() {
   $('#cl').onclick = () => $('#sb').classList.toggle('c');
   $('#lo').onclick = async () => { if (dirty.size && !confirm('You have unsaved changes. Sign out anyway?')) return; try { await api('logout', { method: 'POST', body: {} }); } catch (e) {} dirty.clear(); me = {}; login(); };
   render();
+  clearInterval(pulseT); pulse(true); pulseT = setInterval(() => pulse(), 20000);
 }
 function badge(id) {
+  if (id === 'chats' && chatsN) return `<i class="cnt">${chatsN}</i>`;
   if (id === 'inbox' && unread) return `<i class="cnt">${unread}</i>`;
   if (leCounts && id === 'le-clients' && leCounts.review) return `<i class="cnt">${leCounts.review}</i>`;
   if (leCounts && id === 'le-payments' && leCounts.payments) return `<i class="cnt">${leCounts.payments}</i>`;
@@ -158,7 +162,7 @@ function nav() {
 }
 function go(id, p = []) { view = id; params = p; sel = 0; q = ''; location.hash = [id, ...p].join('/'); $('#sb').classList.remove('o'); render(); }
 function ui() { const n = dirty.size; $('#sv').disabled = !n || !canEdit(); $('#dc').hidden = !n; $('#dc').textContent = n + ' unsaved'; nav(); }
-const SUB = { dash: 'Overview of your website, SEO health and launch checklist.', inbox: 'Messages and booking requests from the contact page.', home: 'Hero, sections, FAQ titles and call to action.',
+const SUB = { dash: 'Overview of your website, SEO health and launch checklist.', inbox: 'Messages and booking requests from the contact page.', chats: 'People writing to you on the website. Open a chat and answer here.', alerts: 'Get told about new bookings, messages and live chats.', home: 'Hero, sections, FAQ titles and call to action.',
   menus: 'Menus, footer links and social profiles.', seo: 'Company details, default description and brand colours.', pgs: 'Titles, headings and intro text of hub, pricing, blog and contact pages.',
   services: 'Service pages: headings, features, long content, process and FAQs.', pricing: 'Packages and prices. Add a payment link to enable Buy now.', pages: 'About, Privacy, Terms, Cookies and any new page.',
   posts: 'Blog articles. Link to a service to add internal links.', faqs: 'Questions shown on the homepage, blog and pricing pages.', media: 'Upload images and use them in pages and posts.',
@@ -166,12 +170,13 @@ const SUB = { dash: 'Overview of your website, SEO health and launch checklist.'
   'bn-site': 'Bangla text for the menu, homepage, page headings and FAQs at /bn. An empty box shows the English text.', 'bn-services': 'Bangla text for each service and its packages. Prices come from Pricing (৳ and $), not from here.',
   'bn-pages': 'Bangla About, Privacy, Terms and Cookies. Leave the body empty to show the English page with a short note.', history: 'Every saved version of your content. Restore any of them.', team: 'Who can sign in to this admin and what they can do.' };
 function render() {
+  clearInterval(chatT);
   let v = V.find(x => x.id === (HIDDEN[view] || view));
   if (!v || !allowed(v)) { view = 'dash'; params = []; v = V[0]; }
   const ct = $('#ct'), w = mk('div', '', 'in'); curF = v.f || 'site'; ct.innerHTML = ''; ct.append(w); ct.scrollTop = 0;
   if (v.le) { LE.render(view.slice(3), w, params); ui(); return; }
   w.append(mk('h1', esc(v.t), 'pt')); w.append(mk('p', SUB[view] || '', 'ps'));
-  ({ dash, inbox, media, history: historyView, team }[view] || (v.list ? x => listView(v, x) : x => formView(v, x)))(w);
+  ({ dash, inbox, chats, alerts, media, history: historyView, team }[view] || (v.list ? x => listView(v, x) : x => formView(v, x)))(w);
   ui();
 }
 const chg = f => { if (!canEdit()) return; dirty.add(f); ui(); };
@@ -212,6 +217,81 @@ function dash(w) {
   w.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { go(b.dataset.g); if (b.dataset.n) { const nb = document.querySelector('.ls .btn.k'); if (nb) nb.click(); } });
   api('activity?limit=8').then(r => { const e = $('#rc'); if (e) e.innerHTML = r.activity.map(a => `<div class="ev"><span>${esc(a.action)}${a.who ? ` <small style="margin:0">· ${esc(a.who)}</small>` : ''}</span><small>${ago(a.at)}</small></div>`).join('') || 'No changes yet'; })
     .catch(() => { const e = $('#rc'); if (e) e.textContent = 'Not available.'; });
+}
+
+// ------------------------------------------------------------------ new bookings, messages and chats while the admin is open
+let chatsN = 0, chatT = 0, pulseT = 0, TITLE = document.title;
+function beep() { try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .5); o.start(); o.stop(a.currentTime + .5); } catch (e) { /* sound is optional */ } }
+async function pulse(first) {
+  if (!me.role || me.role === 'viewer' || !$('#nv')) return;
+  let p; try { p = await api('pulse', { noAuth: true }); } catch (e) { return; }
+  const more = p.unread > unread ? 'New booking or message in the Inbox' : p.chats > chatsN ? 'New live chat message' : '';
+  const changed = p.unread !== unread || p.chats !== chatsN; unread = p.unread; chatsN = p.chats;
+  document.title = (unread + chatsN ? `(${unread + chatsN}) ` : '') + TITLE;
+  if (changed) nav();
+  if (more && !first) { beep(); toast(more); if (window.Notification && Notification.permission === 'granted' && document.hidden) try { const n = new Notification('Briefbox', { body: more, icon: '/assets/mark.png' }); n.onclick = () => { focus(); go(p.chats ? 'chats' : 'inbox'); }; } catch (e) { /* phones use Telegram */ } }
+}
+
+// ------------------------------------------------------------------ live chat
+async function chats(w) {
+  const box = mk('div', '<div class="chl"></div><div class="chv"><p class="chn">Choose a chat on the left.</p></div>', 'chw'); w.append(box);
+  const L = box.querySelector('.chl'), R = box.querySelector('.chv'); let cur = Number(params[0]) || 0, last = 0, busy = false, key = '';
+  const list = async () => {
+    let c; try { c = (await api('chats')).chats; } catch (e) { L.textContent = e.message; return; }
+    const k = JSON.stringify(c) + cur; if (k === key) return; key = k;
+    L.innerHTML = c.length ? '' : '<p class="chn">No chats yet. When someone writes on the website, it appears here.</p>';
+    c.forEach(x => { const b = mk('button', `<span><i class="on${x.online ? ' y' : ''}" title="${x.online ? 'On the website now' : 'Left the website'}"></i><b>${esc(x.name)}</b>${x.unread ? `<em>${x.unread}</em>` : ''}</span><small>${esc(x.last)}</small><small>${ago(x.last_at)}</small>`, 'chi' + (x.id === cur ? ' on' : '')); b.onclick = () => open(x.id); L.append(b); });
+  };
+  const more = async () => {
+    if (!cur || busy) return; busy = true; const id = cur;
+    try {
+      const r = await api(`chats/${id}?after=${last}`); if (id !== cur) return;
+      const g = R.querySelector('.chg'), s = R.querySelector('[data-s]'); if (!g) return;
+      s.textContent = r.chat.online ? 'On the website now' : 'Left the website. Your answer is also emailed if email sending is on.';
+      r.messages.forEach(m => { last = Math.max(last, m.id); const n = mk('div', '', 'chm ' + m.who); n.textContent = m.text; n.title = when(m.at); g.append(n); });
+      if (r.messages.length) g.scrollTop = g.scrollHeight;
+    } catch (e) { if (e.status === 404) { cur = 0; R.innerHTML = '<p class="chn">This chat was deleted.</p>'; } } finally { busy = false; }
+  };
+  const open = async id => {
+    cur = id; last = 0; params = [id]; history.replaceState(null, '', '#chats/' + id);
+    let c; try { c = (await api(`chats/${id}?after=999999999`)).chat; } catch (e) { R.innerHTML = `<p class="chn">${esc(e.message)}</p>`; cur = 0; return; }
+    R.innerHTML = `<div class="chh"><div><b>${esc(c.name)}</b> <a href="mailto:${esc(c.email)}">${esc(c.email)}</a><small>Started on ${esc(c.page || '/')} · ${when(c.at)}</small><small data-s></small></div><button class="btn sm d" data-x>Delete</button></div><div class="chg"></div>
+      <form class="chr"><textarea rows="2" maxlength="3000" placeholder="Write your answer. Enter sends, Shift+Enter makes a new line." aria-label="Your answer"></textarea><button class="btn k">Send</button></form>`;
+    const f = R.querySelector('form'), t = f.querySelector('textarea'), b = f.querySelector('button');
+    t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } };
+    f.onsubmit = async e => { e.preventDefault(); const text = t.value.trim(); if (!text || b.disabled) return; b.disabled = true; try { const r = await api(`chats/${id}/reply`, { method: 'POST', body: { text } }); t.value = ''; if (!r.online) toast(r.emailed ? 'The visitor has left, so your answer was emailed too.' : 'The visitor has left. They see your answer when they come back. Turn on email sending to email it as well.', r.emailed ? '' : 'e'); await more(); list(); } catch (x) { toast(x.message, 'e'); } b.disabled = false; t.focus(); };
+    R.querySelector('[data-x]').onclick = async () => { if (!confirm('Delete this chat?')) return; await api('chats/' + id, { method: 'DELETE' }); cur = 0; R.innerHTML = '<p class="chn">Deleted.</p>'; list(); };
+    busy = false; await more(); list(); pulse(true); t.focus();
+  };
+  await list(); if (cur) open(cur);
+  clearInterval(chatT); chatT = setInterval(() => { if (!document.hidden && box.isConnected) { more(); list(); } }, 5000);
+}
+
+// ------------------------------------------------------------------ notifications
+async function alerts(w) {
+  const box = mk('div', 'Loading…'); w.append(box);
+  let a; try { a = await api('alerts'); } catch (e) { box.textContent = e.message; return; }
+  const st = (ok, t) => `<span class="pill ${ok ? 'good' : 'warn'}">${t}</span>`;
+  const draw = () => {
+    const m = a.mail;
+    box.innerHTML = `<div class="cd"><h3>Telegram ${st(a.connected, a.connected ? 'Connected' : a.waiting ? 'One step left' : 'Not connected')}</h3>
+      <p>The quickest way: every booking, message and live chat arrives on your phone. Reply to a chat alert in Telegram and the visitor sees your answer on the website.</p>
+      ${a.connected ? `<p>Bot: <b>@${esc(a.bot)}</b></p><div class="ac"><button class="btn k" data-t>Send a test alert</button><button class="btn d" data-off>Disconnect</button></div>`
+    : a.waiting ? `<ol class="steps"><li>Open this link on the phone or computer where you use Telegram: <a href="https://t.me/${esc(a.bot)}?start=${esc(a.code)}" target="_blank" rel="noopener" style="color:var(--c1);font-weight:600">t.me/${esc(a.bot)}</a></li><li>Press <b>Start</b>. The bot answers "Connected".</li><li>Come back here and press Check.</li></ol><p><small>If Start does nothing, send the bot this text: <code>${esc(a.code)}</code></small></p><div class="ac"><button class="btn k" data-c>Check</button><button class="btn d" data-off>Start again</button></div>`
+    : `<ol class="steps"><li>In Telegram, open <b>@BotFather</b> and send <code>/newbot</code>. Choose a name.</li><li>BotFather gives you a token. Paste it here.</li></ol><form class="row"><input name="token" type="password" autocomplete="off" placeholder="123456789:AA…" aria-label="Bot token" required><button class="btn k">Connect</button></form><small>The token is stored encrypted.</small>`}</div>
+      <div class="cd"><h3>Email ${st(m.on, m.on ? 'On' : 'Not ready')}</h3>${m.on ? `<p>Alerts are emailed to <b>${esc(m.admin)}</b>.</p>` : `<ul class="steps">${[[m.provider, 'Choose how emails are sent (Resend or n8n)'], [m.admin, 'Add your address in "Your email for copies"'], [m.mode === 'live', 'Switch Mode from Test to Live']].map(([ok, t]) => `<li>${ok ? '✓' : '○'} ${t}</li>`).join('')}</ul><p>Until this is on, the contact page also sends bookings and messages through Formspree, if an endpoint is set in Tracking &amp; Booking.</p>`}
+        <div class="ac"><button class="btn" data-go="le-billing">Email settings</button></div></div>
+      <div class="cd"><h3>This browser</h3><p>While the admin is open in a tab you hear a sound for anything new. Allow alerts to also see a pop-up when you are in another tab.</p><div class="ac"><button class="btn" data-n>Allow pop-ups</button></div></div>
+      <div class="cd"><h3>Bots and spam</h3><p>Always on: hidden trap field, time check, spam filter, limits per visitor, and blocking of scanners and scraping tools. Spam goes to the Inbox marked "Spam", without an alert. For the strongest protection add the two Cloudflare Turnstile keys.</p><div class="ac"><button class="btn" data-go="le-connection">Add Turnstile keys</button></div></div>`;
+    const on = (s, f) => { const x = box.querySelector(s); if (x) x.onclick = async () => { x.disabled = true; try { await f(); } catch (e) { toast(e.message, 'e'); } x.disabled = false; }; };
+    on('[data-t]', async () => { const r = await api('alerts/test', { method: 'POST', body: {} }); toast(r.telegram ? 'Sent to Telegram' + (r.email ? ' and email' : '') : 'Telegram did not accept the message.', r.telegram ? '' : 'e'); });
+    on('[data-c]', async () => { a = await api('alerts'); if (!a.connected) toast('Not connected yet. Press Start in Telegram first.', 'e'); draw(); });
+    on('[data-off]', async () => { if (a.connected && !confirm('Stop Telegram alerts?')) return; a = await api('alerts', { method: 'PUT', body: { token: '' } }); draw(); });
+    on('[data-n]', async () => { if (!window.Notification) return toast('This browser has no pop-ups.', 'e'); const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Pop-ups are on.' : 'The browser blocked pop-ups. Allow them in the address bar.', r === 'granted' ? '' : 'e'); });
+    box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    const f = box.querySelector('form'); if (f) f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('button'); b.disabled = true; try { a = await api('alerts', { method: 'PUT', body: { token: f.elements.token.value } }); draw(); } catch (x) { toast(x.message, 'e'); b.disabled = false; } };
+  };
+  draw();
 }
 
 // ------------------------------------------------------------------ inbox
