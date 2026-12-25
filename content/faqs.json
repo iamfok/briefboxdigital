@@ -23,6 +23,14 @@
   {
    "q": "Do I own my accounts and assets?",
    "a": "Yes. Your ad accounts, analytics, domains and final deliverables belong to you, and we work inside accounts you control."
+  },
+  {
+   "q": "Where is Briefbox Digital based?",
+   "a": "Briefbox Digital is based in Dhaka, Bangladesh, and works remotely with clients in the United States, the United Kingdom and Europe, in English and Bangla."
+  },
+  {
+   "q": "How is an agency different from hiring separate freelancers?",
+   "a": "One team plans your automation, ads, content and website together, so tracking, messaging and follow-up match. You have one contact and one written scope instead of coordinating several people."
   }
  ],
  "blog": [
@@ -45,8 +53,8 @@
  ],
  "pricing": [
   {
-   "q": "Are prices in US dollars?",
-   "a": "Yes. Prices are shown in USD and exclude taxes such as VAT or sales tax, which are added at checkout or on your invoice where required."
+   "q": "Are prices in US dollars or taka?",
+   "a": "Both. Prices are in US dollars for international clients and in Bangladeshi taka for clients in Bangladesh. Use the ৳ / $ switch at the top of the page to change. Taxes such as VAT or sales tax are added on your invoice where required."
   },
   {
    "q": "Is ad spend included in marketing packages?",
@@ -63,6 +71,24 @@
   {
    "q": "How do I pay?",
    "a": "We send an invoice or secure payment link after you confirm your package. Payment methods are listed in your proposal."
+  }
+ ],
+ "about": [
+  {
+   "q": "Who is Briefbox Digital?",
+   "a": "Briefbox Digital is an AI automation, digital marketing, content and web development studio based in Dhaka, Bangladesh, serving businesses in the USA, UK, Europe and Bangladesh."
+  },
+  {
+   "q": "What services does Briefbox Digital offer?",
+   "a": "Custom AI automation, Google and Meta Ads management, content marketing and web development, plus ready-made AI products for lead qualification, appointment booking, HR and social media."
+  },
+  {
+   "q": "Do you work with small businesses?",
+   "a": "Yes. Our packages start with single audits and one-workflow projects, so a small business can begin with one service and add others later."
+  },
+  {
+   "q": "Which languages do you work in?",
+   "a": "English and Bangla. Calls, reports and content can be in either language."
   }
  ]
 }

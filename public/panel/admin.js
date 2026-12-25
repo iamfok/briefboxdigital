@@ -25,7 +25,7 @@ const V = [
   { id: 'pricing', t: 'Pricing', i: 'tag', f: 'services', list: 1, only: ['from', 'from_bd', 'tiers'] },
   { id: 'pages', t: 'Pages', i: 'file', f: 'pages', list: 1 },
   { id: 'posts', t: 'Blog', i: 'pen', f: 'posts', list: 1 },
-  { id: 'faqs', t: 'FAQs', i: 'help', f: 'faqs', k: ['home', 'blog', 'pricing'] },
+  { id: 'faqs', t: 'FAQs', i: 'help', f: 'faqs', k: ['home', 'blog', 'pricing', 'about'] },
   { id: 'media', t: 'Media Library', i: 'img' },
   { id: 'bn-site', t: 'Bangla: site texts', i: 'file', f: 'bn', k: ['site', 'faqs'] },
   { id: 'bn-services', t: 'Bangla: services & packages', i: 'svc', f: 'bn', list: 1, sub: 'services' },

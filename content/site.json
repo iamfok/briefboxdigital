@@ -362,7 +362,7 @@
   },
   "blog": {
    "title": "Blog: AI, Marketing & Web Guides | Briefbox Digital",
-   "h1": "The Briefbox blog",
+   "h1": "AI, marketing and web guides from *Briefbox*",
    "desc": "Practical guides on AI automation, Meta and Google Ads, content marketing and web development from the Briefbox Digital team.",
    "intro": "Practical guides on AI automation, digital marketing, content and web development.",
    "cover": "/assets/uploads/08-blog.jpg"
@@ -370,7 +370,7 @@
   "contact": {
    "title": "Contact & Book a Call | Briefbox Digital",
    "h1": "Let’s build your *growth engine*",
-   "desc": "Contact Briefbox Digital or book a free strategy call. Tell us about your project and we will reply within one business day.",
+   "desc": "Contact Briefbox Digital, an AI automation and digital marketing studio in Dhaka. Book a free strategy call or send a message; we reply within one business day.",
    "intro": "Book a free call or send us a message. We reply within one business day.",
    "cover": "/assets/uploads/10-contact.jpg"
   }

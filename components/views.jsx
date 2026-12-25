@@ -16,7 +16,7 @@ export function HomeView({ C }) {
   const main = SV.filter(MAIN);
   return (
     <Shell C={C} u="/" k="home" name={H.meta} ld={[faqLd(C.faqs.home)]}>
-      <section className="hero3 w"><canvas className="net" data-net="" aria-hidden="true" /><span className="orb o1" /><span className="orb o2" />
+      <section className="hero3 w"><canvas className="net" data-net="" aria-hidden="true" /><span className="orb o1" /><span className="orb o2" /><button type="button" className="mob-m" data-motion="" data-on={t('pause')} data-off={t('play')} aria-label={t('pause')} title={t('pause')}><i /></button>
         <div className="hx">
           <h1><HeroTitle s={H.title} /></h1>
           <p className="lead">{H.sub}</p>
@@ -351,10 +351,11 @@ function AboutView({ C, p }) {
   const cards = h => [...h.matchAll(/<li\b[^>]*>\s*<(?:strong|b)>([\s\S]*?)<\/(?:strong|b)>([\s\S]*?)<\/li>/gi)].map(m => ({ t: strip(m[1]).replace(/:$/, ''), d: m[2].replace(/^\s*:?\s*/, '') }));
   const val = list.find(x => cards(x.html).length > 1), story = list.filter(x => x !== val), last = story.length > 1 ? story.pop() : null;
   return (
-    <Shell C={C} u="/about" k="about" kind="AboutPage" name={p.title} ld={[crumbs(D, [[t('home'), C.p('/')], [p.title, C.p('/about')]])]}>
+    <Shell C={C} u="/about" k="about" kind="AboutPage" name={p.title} ld={[crumbs(D, [[t('home'), C.p('/')], [p.title, C.p('/about')]]), faqLd(C.faqs.about)]}>
       <PageHead C={C} h1={p.title} intro={p.desc} img={p.cover} alt={p.cover_alt} />
       <section className="w sec split">
         <Scene k="about" /><div className="statement" dangerouslySetInnerHTML={{ __html: intro }} />
+        <dl className="facts">{t('facts').map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </section>
       {story.length ? <section className="w sec alt"><Deco l="wave" r="arrow" /><div className="story">{story.map((x, i) => (
         <div key={i}><span className="no">{bnNum(C, two(i + 1))}</span><h2>{x.h}</h2><div className="mu" dangerouslySetInnerHTML={{ __html: x.html }} /></div>))}</div></section> : null}
@@ -363,6 +364,7 @@ function AboutView({ C, p }) {
       <section className="w sec alt"><div className="sh"><h2><Hl s={t('about4')} /></h2></div>
         <div className="scs">{C.services.filter(MAIN).map(s => <a key={s.slug} className="sc" href={C.p('/services/' + s.slug)}>{SKETCH[s.slug]}<h3>{s.name}</h3><p>{s.short}</p><span className="more">{t('insideSvc')} <Arrow /></span></a>)}</div></section>
       {last ? <section className="w sec"><div className="sh"><h2>{last.h}</h2><div className="lk2" dangerouslySetInnerHTML={{ __html: last.html }} /></div><ContactTiles C={C} /></section> : null}
+      <Faqs list={C.faqs.about} title={t('aboutFaq')} alt />
       <Cta C={C} />
     </Shell>
   );

@@ -44,24 +44,27 @@ hero.addEventListener('pointermove',e=>{if(q)return;q=requestAnimationFrame(()=>
 /* cards: soft light under the mouse */
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.sc,.path,.st,.ex,.feat,.steps li,.tier,.pd,.hub,.val,.note1');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--px',e.clientX-r.left+'px');c.style.setProperty('--py',e.clientY-r.top+'px')},{passive:true})})();
 
-/* home hero: moving network of dots and lines behind the heading. Rests when off screen; a still picture when the visitor asked for less motion */
+/* home hero: moving network of dots and lines behind the heading. Rests when off screen, moves slowly when the device asks for less motion, and the button stops everything */
 (function(){const c=document.querySelector('[data-net]');if(!c)return;const x=c.getContext('2d'),box=c.parentElement,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let W,H,P=[],raf=0,on=true,m=null,A,B,al=1;
+const sp=calm?.45:1;let still=false,W,H,P=[],raf=0,on=true,m=null,A,B,al=1;
 const cols=()=>{const s=getComputedStyle(document.documentElement);A=s.getPropertyValue('--c2').trim();B=s.getPropertyValue(document.documentElement.dataset.theme==='light'?'--c1':'--c3').trim();al=document.documentElement.dataset.theme==='light'?.32:.55};
 const size=()=>{const r=c.getBoundingClientRect(),k=Math.min(devicePixelRatio||1,2),w=W;W=r.width;H=r.height;c.width=W*k;c.height=H*k;x.setTransform(k,0,0,k,0,0);
  if(w===undefined||Math.abs(w-W)>80){const n=Math.min(110,Math.round(W*H/13000));P=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,a:(Math.random()-.5)*.45,b:(Math.random()-.5)*.45,r:Math.random()*1.3+1}))}};
 const draw=()=>{x.clearRect(0,0,W,H);x.lineWidth=1;
- for(let i=0;i<P.length;i++){const p=P[i];if(!calm){p.x+=p.a;p.y+=p.b;if(p.x<0||p.x>W)p.a*=-1;if(p.y<0||p.y>H)p.b*=-1}
+ for(let i=0;i<P.length;i++){const p=P[i];if(!still){p.x+=p.a*sp;p.y+=p.b*sp;if(p.x<0)p.a=Math.abs(p.a);if(p.x>W)p.a=-Math.abs(p.a);if(p.y<0)p.b=Math.abs(p.b);if(p.y>H)p.b=-Math.abs(p.b)}
   x.strokeStyle=B;for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<130){x.globalAlpha=(1-d/130)*al;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke()}}
   if(m){const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<170){x.strokeStyle=A;x.globalAlpha=(1-d/170)*.6;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(m.x,m.y);x.stroke()}}
   x.globalAlpha=.8;x.fillStyle=A;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}};
-const loop=()=>{raf=0;draw();go()},go=()=>{if(!raf&&on&&!calm&&!document.hidden)raf=requestAnimationFrame(loop)};
-cols();size();draw();go();
+const loop=()=>{raf=0;draw();go()},go=()=>{if(!raf&&on&&!still&&!document.hidden)raf=requestAnimationFrame(loop)};
+const bt=box.querySelector('[data-motion]'),set=v=>{still=v;document.documentElement.classList.toggle('still',v);document.querySelectorAll('.hero3 svg').forEach(s=>s.pauseAnimations&&(v?s.pauseAnimations():s.unpauseAnimations()));if(bt){const l=v?bt.dataset.off:bt.dataset.on;bt.setAttribute('aria-label',l);bt.title=l}go()};
+let sv='';try{sv=localStorage.getItem('bb_still')||''}catch(_){}
+cols();size();draw();set(sv==='1');
+if(bt)bt.onclick=()=>{set(!still);try{localStorage.setItem('bb_still',still?'1':'0')}catch(_){}};
 new ResizeObserver(()=>{size();draw()}).observe(box);
 new IntersectionObserver(e=>{on=e[0].isIntersecting;go()}).observe(box);
 document.addEventListener('visibilitychange',go);
 new MutationObserver(()=>{cols();draw()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-box.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=c.getBoundingClientRect();m={x:e.clientX-r.left,y:e.clientY-r.top}});box.addEventListener('pointerleave',()=>m=null)})();
+box.addEventListener('pointermove',e=>{if(calm||e.pointerType!=='mouse')return;const r=c.getBoundingClientRect();m={x:e.clientX-r.left,y:e.clientY-r.top}});box.addEventListener('pointerleave',()=>m=null)})();
 /* contents list: mark the part being read. Drawings start when they come into view */
 (function(){if(!window.IntersectionObserver)return;const ls=[...document.querySelectorAll('.toc a')];
 if(ls.length){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ls.forEach(a=>a.classList.toggle('on',a.hash==='#'+e.target.id))}),{rootMargin:'-90px 0px -65% 0px'});ls.forEach(a=>{const h=document.getElementById(a.hash.slice(1));if(h)o.observe(h)})}

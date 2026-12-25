@@ -324,6 +324,14 @@
    {
     "h": "Plans and limits",
     "p": "Setup is $290 one-time on every plan. Lead limits reset each month. If you go over, you move to the next plan the following month, never a surprise bill. Cancel with 30 days notice."
+   },
+   {
+    "h": "How the AI Lead Qualifier works",
+    "p": "A new lead arrives from a Meta lead form, your website or WhatsApp. The AI replies within seconds, asks the questions you choose, such as budget, course or timeline, and scores the lead hot, warm or cold. It then writes a short summary and assigns the lead to the right person on your team."
+   },
+   {
+    "h": "Why fast replies matter",
+    "p": "People often contact several businesses at once, and the first helpful reply has the best chance of starting a conversation. Instant answers day and night mean your team spends its time on ready buyers instead of chasing every form."
    }
   ],
   "process": [
@@ -356,6 +364,14 @@
    {
     "q": "What else do I pay for?",
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
+   },
+   {
+    "q": "What is an AI lead qualifier?",
+    "a": "It is an assistant that replies to new enquiries, asks qualifying questions, scores each lead and passes the best ones to your sales team with a summary."
+   },
+   {
+    "q": "Which lead sources does it work with?",
+    "a": "Meta lead forms, website forms and WhatsApp. If your leads come from somewhere else, tell us on the setup call and we will check the connection."
    }
   ],
   "cover": "/assets/uploads/20-lead-qualifier.jpg"
@@ -462,6 +478,14 @@
    {
     "h": "Plans and limits",
     "p": "Setup is $190 one-time on every plan. Booking limits reset each month. Cancel with 30 days notice."
+   },
+   {
+    "h": "How AI appointment booking works",
+    "p": "A customer sends a message on WhatsApp, Messenger or your website. The assistant answers common questions, shows free slots from your calendar and books the time the customer picks. It then sends a confirmation and reminders, and handles changes in the same chat."
+   },
+   {
+    "h": "Fewer missed appointments, less admin",
+    "p": "Automatic reminders help customers remember their appointment, and an easy way to reschedule means a slot can be moved instead of lost. Your front desk spends less time on messages and more time with the people in front of them."
    }
   ],
   "process": [
@@ -494,6 +518,14 @@
    {
     "q": "What else do I pay for?",
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
+   },
+   {
+    "q": "Which calendars does it work with?",
+    "a": "It works with Google Calendar and Calendly, so bookings appear where your team already looks."
+   },
+   {
+    "q": "Can customers book outside opening hours?",
+    "a": "Yes. The assistant takes bookings day and night, and only offers the time slots you make available."
    }
   ],
   "cover": "/assets/uploads/21-appointment-booking.jpg"
@@ -604,6 +636,14 @@
    {
     "h": "Plans and limits",
     "p": "Setup is $390 one-time on every plan. Cancel with 30 days notice."
+   },
+   {
+    "h": "How AI CV screening works",
+    "p": "You set the requirements for the job. The AI reads every CV, scores it against those requirements and gives your team a shortlist with the reasons for each score. Shortlisted candidates can then book their own interview slot and receive reminders."
+   },
+   {
+    "h": "HR help after the hire",
+    "p": "New staff get their checklists, documents and welcome messages automatically. Staff can ask HR questions and request leave by chat or form, the AI answers from your own HR policy, and managers approve leave requests in one click."
    }
   ],
   "process": [
@@ -636,6 +676,14 @@
    {
     "q": "What else do I pay for?",
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
+   },
+   {
+    "q": "What is AI HR automation?",
+    "a": "It is software that handles repeated HR tasks, such as reading CVs, booking interviews, onboarding and answering policy questions, while people make the decisions."
+   },
+   {
+    "q": "Can we change how candidates are scored?",
+    "a": "Yes. The scoring follows your job requirements, and you can adjust the rules at any time."
    }
   ],
   "cover": "/assets/uploads/22-hr-automation.jpg"
@@ -741,6 +789,14 @@
    {
     "h": "Plans and limits",
     "p": "Setup is $190 one-time on every plan. Cancel with 30 days notice. Paid ads are a separate service (see Digital Marketing)."
+   },
+   {
+    "h": "How social media automation works",
+    "p": "We learn your website, offers and brand voice, then prepare a monthly content plan. Posts are written and designed for you, you approve the week in one click, and they are published on schedule. Higher plans also reply to comments and capture leads from direct messages."
+   },
+   {
+    "h": "Automated, but still your voice",
+    "p": "Automation handles the planning, publishing and first replies. You stay in control of what goes out: every post can be edited before it is published, and you can switch on auto-approve only when you are comfortable with it."
    }
   ],
   "process": [
@@ -773,6 +829,14 @@
    {
     "q": "What else do I pay for?",
     "a": "WhatsApp or Meta message fees and AI model usage are billed at cost. Hosting on our n8n server is included in the monthly fee."
+   },
+   {
+    "q": "Which platforms do you post to?",
+    "a": "Facebook, Instagram, LinkedIn and X. The number of platforms depends on your plan."
+   },
+   {
+    "q": "Do you write and design the posts too?",
+    "a": "Yes. Captions, hashtags and branded designs are included, based on your website, offers and brand voice."
    }
   ],
   "cover": "/assets/uploads/23-social-automation.jpg"

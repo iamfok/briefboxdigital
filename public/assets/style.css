@@ -322,7 +322,8 @@ option{background:var(--sf)}
   .prose .img-left,.prose .img-right{float:none;max-width:100%;margin:1em 0}
   #cc{left:10px;right:10px;max-width:none}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* less motion asked for: no scrolling, sliding or page effects; the hero and the drawings keep their small, slow movements (the hero has a stop button) */
+@media (prefers-reduced-motion:reduce){*:not(.hero3 *):not(.tk *):not(.scene *),*:not(.hero3 *):not(.tk *):not(.scene *)::before,*:not(.hero3 *):not(.tk *):not(.scene *)::after{animation:none!important}*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}.tk div{animation-duration:90s!important}.scene .scan,.scene .curs,.scene .spin{animation:none!important}}
 @media print{.hd,.ft,#cc,.tk,.cta{display:none}}
 /* keep drawings clear of the tile labels */
 .ex .pc{width:30%}.ex .p1{left:12%;top:12%}.ex .p2{left:35%;top:6%}.ex .p3{right:12%;top:12%}
@@ -503,7 +504,6 @@ html[data-theme=light] :is(.sc,.path,.st,.ex,.feat,.steps li,.tier,.pd){backgrou
 @media (max-width:1020px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.tiers.t3{grid-template-columns:repeat(2,minmax(0,1fr))}.t3>.tier:nth-child(n){grid-column:auto}.t3>.tier:nth-child(odd):last-child{grid-column:1/-1}}
 @media (max-width:600px){.tiers,.tiers.t3,.posts:has(>*){grid-template-columns:minmax(0,1fr)}.cover{min-height:380px;align-items:flex-end}.cover::before{background:linear-gradient(0deg,color-mix(in srgb,var(--night) 92%,transparent) 30%,color-mix(in srgb,var(--night) 35%,transparent))}.fq summary{padding-left:18px}.fq details p{padding:0 18px 20px}}
 @media (max-width:600px){.sc .sk,.path .sk{display:none}.sc{min-height:0}}
-@media (prefers-reduced-motion:reduce){.pulse{display:none}}
 
 /* ===================== v5: every page has its own look (pattern, drawing, layout) from the same palette ===================== */
 @view-transition{navigation:auto}
@@ -667,9 +667,15 @@ html[lang=bn] .statement p{letter-spacing:0;line-height:1.65;font-size:clamp(1.1
 @media (max-width:1020px){.ft .fg{grid-template-columns:minmax(0,1fr)}.path4{grid-template-columns:1fr 1fr}.path4 li::after{display:none}.fx-flow .feat::after{display:none!important}}
 @media (max-width:900px){.srow,.split,.hubs{grid-template-columns:minmax(0,1fr)}.pg .srow>.scene,.pg .split>.scene{order:-1}.notes{grid-template-columns:minmax(0,1fr)}.doc,.doc:not(:has(.toc)){grid-template-columns:minmax(0,1fr)}.toc{position:static;padding:18px 20px;border-radius:18px;background:var(--sf);border:1px solid var(--ln);max-height:none}.story>div{grid-template-columns:minmax(0,1fr)}.story .no{font-size:2.2rem}.ft .fg .fcs{grid-template-columns:1fr 1fr}.o1,.o2{width:90vw}}
 @media (max-width:600px){.ticks,.fx-rule,.fx-bento,.path4{grid-template-columns:minmax(0,1fr)}.fx-bento .feat:nth-child(n){grid-column:auto}.relsv{grid-template-columns:auto 1fr}.relsv .btn{grid-column:1/-1}.pcard.big{padding:12px}.pcard.big .pcb{padding:0 8px 12px}.nudge .btn{width:100%}.ctk{opacity:.14}.scene{border-radius:22px}.hub .scene{border-radius:0}.fw{font-size:24vw}}
-@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}.dotp{display:none}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none!important}}
 .val p::first-letter{text-transform:uppercase}.srows+.prods{margin-top:clamp(56px,7vw,96px)}
 .pcard.big{max-width:none}.sec.tight+.sec.tight{padding-top:0}.sec.tight.others{padding-bottom:0}
 .split h3~h3{margin-top:20px}
 @media (max-width:600px){.posts:has(>:nth-child(n)){grid-template-columns:minmax(0,1fr)!important}}
 .fw{padding-top:.14em;margin-top:0}
+.mob-m{position:absolute;right:0;bottom:10px;z-index:3;width:44px;height:44px;border-radius:50%;border:1px solid var(--ln);background:color-mix(in srgb,var(--sf) 80%,transparent);color:var(--mu);cursor:pointer;display:grid;place-items:center;transition:.2s}.mob-m:hover{color:var(--tx);border-color:var(--ln2)}
+.mob-m i{width:10px;height:12px;border:solid currentColor;border-width:0 3px}.still .mob-m i{width:0;height:0;border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor;margin-left:3px}
+.still :is(.hero3,.tk) *{animation-play-state:paused!important}
+.facts{grid-column:1/-1;order:3;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--ln);border-radius:24px;background:var(--sf);overflow:hidden}.facts>div{padding:20px 24px}.facts>div+div{border-left:1px solid var(--ln)}.facts dt{font-size:.82rem;color:var(--mu)}.facts dd{margin:4px 0 0;font-weight:650}
+@media (max-width:900px){.facts{grid-template-columns:1fr 1fr}.facts>div:nth-child(3){border-left:0}.facts>div:nth-child(n+3){border-top:1px solid var(--ln)}}
+@media (max-width:480px){.facts{grid-template-columns:1fr}.facts>div+div{border-left:0;border-top:1px solid var(--ln)}}
