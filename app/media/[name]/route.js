@@ -11,6 +11,6 @@ export async function GET(request, { params }) {
   const bin = Uint8Array.from(atob(row.data), c => c.charCodeAt(0));
   return new Response(bin, { headers: {
     'Content-Type': row.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff',
-    ...(row.type === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } : {}),
+    ...(row.type === 'image/svg+xml' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}),
   } });
 }

@@ -1,9 +1,10 @@
 import { LEGAL } from '@/lib/legal.js';
 import { notFound } from 'next/navigation';
 // The agreements shown in the sign-up popup, as readable pages: /legal/client and /legal/employee.
-export function generateMetadata({ params }) { const d = LEGAL[params.doc]; return { title: d ? d.title : 'Not found', robots: 'noindex' }; }
-export default function Legal({ params }) {
-  const d = LEGAL[params.doc];
+const pick = k => Object.hasOwn(LEGAL, k) ? LEGAL[k] : null;
+export async function generateMetadata({ params }) { const d = pick((await params).doc); return { title: d ? d.title : 'Not found', robots: 'noindex' }; }
+export default async function Legal({ params }) {
+  const d = pick((await params).doc);
   if (!d) notFound();
   return (
     <main style={{ maxWidth: 760, margin: '0 auto', padding: '48px 22px 80px', fontFamily: 'Inter, system-ui, sans-serif', color: '#18171f', lineHeight: 1.6 }}>

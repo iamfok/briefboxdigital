@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getPage } from '@/lib/i18n';
-import { pageMeta } from '@/components/site';
+import { pageMeta, noPrice } from '@/components/site';
 import { ServiceView } from '@/components/views';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const C = await getPage(LANG), s = find(C, slug);
   if (!s) return {};
-  return pageMeta(C.site, { u: '/services/' + s.slug, title: s.seo_title, desc: s.meta, img: s.cover });
+  return pageMeta(C.site, { u: '/services/' + s.slug, title: s.seo_title, desc: noPrice(s.meta) || s.short, img: s.cover });
 }
 export default async function Page({ params }) {
   const { slug } = await params;

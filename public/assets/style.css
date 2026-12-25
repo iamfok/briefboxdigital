@@ -672,3 +672,4 @@ html[lang=bn] .statement p{letter-spacing:0;line-height:1.65;font-size:clamp(1.1
 .pcard.big{max-width:none}.sec.tight+.sec.tight{padding-top:0}.sec.tight.others{padding-bottom:0}
 .split h3~h3{margin-top:20px}
 @media (max-width:600px){.posts:has(>:nth-child(n)){grid-template-columns:minmax(0,1fr)!important}}
+.fw{padding-top:.14em;margin-top:0}
