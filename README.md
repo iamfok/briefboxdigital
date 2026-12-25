@@ -312,7 +312,7 @@ If an older machine only speaks plain HTTP: Cloudflare → SSL/TLS → Edge Cert
 
 ## Website v12 — live chat, notifications, bot protection, new client portal look
 
-- **Live chat:** website er dan pashe niche button. Answer din **Admin → Live chat** theke, ba Telegram e alert er reply diye.
+- **Live chat:** website er dan pashe niche button. AI assistant (Cloudflare Workers AI, binding `AI`, key lage na; Gemini key thakle Gemini) nijei answer dey. On/off ar extra tottho: **Admin → Live chat → AI assistant**. Nije answer dile AI oi chat e 30 min chup thake. Answer din **Admin → Live chat** theke, ba Telegram e alert er reply diye.
 - **Notifications:** **Admin → Notifications** e Telegram bot connect korun. Booking, message ar chat er alert ashbe. Email copy er jonno Billing settings e email sending on korte hobe.
 - **Bot protection:** `middleware.js` scanner ar scraper block kore (Google, AI assistant, link preview allowed). Spam form Inbox e "Spam" hishebe thake, alert jay na. Turnstile key **Admin → n8n connection** e diben.
 - **hello@ mail:** Cloudflare → Email → Email Routing e `hello@` address ta nijer inbox e forward korte hobe.

@@ -8,6 +8,8 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   // Keeps variables you add in the Cloudflare dashboard when GitHub deploys again.
   "keep_vars": true,
+  // Answers the live chat (free daily allowance, see Workers AI in the dashboard).
+  "ai": { "binding": "AI" },
   "observability": { "enabled": true }
 
   // DATABASE (later): create a D1 database named "briefbox", then remove the two slashes

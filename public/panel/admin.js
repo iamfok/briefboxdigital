@@ -234,6 +234,16 @@ async function pulse(first) {
 
 // ------------------------------------------------------------------ live chat
 async function chats(w) {
+  let A = null; try { A = await api('chats/assistant'); } catch (e) { /* older database */ }
+  if (A) {
+    const s = mk('details', '', 'cd chs'); w.append(s);
+    const paint = () => { s.innerHTML = `<summary><b>AI assistant</b> <span class="pill ${A.on && A.engine ? 'good' : 'warn'}">${!A.on ? 'Off' : A.engine ? 'Answering automatically' : 'No AI engine'}</span></summary>
+      <p>It answers visitors in English, Bangla and Banglish from your services, prices and FAQs. When you write in a chat, it stays silent there for 30 minutes.${A.engine ? ` Engine: ${esc(A.engine)}.` : ' Until an AI engine is connected, visitors are asked for their contact details.'}</p>
+      <label class="cho"><input type="checkbox" name="on" ${A.on ? 'checked' : ''}> Answer visitors automatically</label>
+      <label>Extra facts for the assistant<textarea name="notes" rows="4" maxlength="4000" placeholder="Example: A website usually takes 2 to 4 weeks. We are closed on Friday. Current offer: …">${esc(A.notes)}</textarea></label><div class="ac"><button class="btn k">Save</button></div>`;
+      s.querySelector('button').onclick = async e => { e.target.disabled = true; try { A = await api('chats/assistant', { method: 'PUT', body: { on: s.querySelector('[name=on]').checked, notes: s.querySelector('[name=notes]').value } }); toast('Saved. The assistant uses it from the next message.'); paint(); } catch (x) { toast(x.message, 'e'); e.target.disabled = false; } }; };
+    paint();
+  }
   const box = mk('div', '<div class="chl"></div><div class="chv"><p class="chn">Choose a chat on the left.</p></div>', 'chw'); w.append(box);
   const L = box.querySelector('.chl'), R = box.querySelector('.chv'); let cur = Number(params[0]) || 0, last = 0, busy = false, key = '';
   const list = async () => {
@@ -247,19 +257,21 @@ async function chats(w) {
     try {
       const r = await api(`chats/${id}?after=${last}`); if (id !== cur) return;
       const g = R.querySelector('.chg'), s = R.querySelector('[data-s]'); if (!g) return;
-      s.textContent = r.chat.online ? 'On the website now' : 'Left the website. Your answer is also emailed if email sending is on.';
-      r.messages.forEach(m => { last = Math.max(last, m.id); const n = mk('div', '', 'chm ' + m.who); n.textContent = m.text; n.title = when(m.at); g.append(n); });
+      s.textContent = r.chat.online ? 'On the website now' : 'Left the website.' + (r.chat.email ? ' Your answer is also emailed if email sending is on.' : r.chat.phone ? ' Call or message their number.' : ' No contact details yet.');
+      r.messages.forEach(m => { last = Math.max(last, m.id); const n = mk('div', '', 'chm ' + m.who); n.textContent = m.text; if (m.who === 'b') n.prepend(mk('small', 'AI assistant')); n.title = when(m.at); g.append(n); });
       if (r.messages.length) g.scrollTop = g.scrollHeight;
     } catch (e) { if (e.status === 404) { cur = 0; R.innerHTML = '<p class="chn">This chat was deleted.</p>'; } } finally { busy = false; }
   };
   const open = async id => {
     cur = id; last = 0; params = [id]; history.replaceState(null, '', '#chats/' + id);
     let c; try { c = (await api(`chats/${id}?after=999999999`)).chat; } catch (e) { R.innerHTML = `<p class="chn">${esc(e.message)}</p>`; cur = 0; return; }
-    R.innerHTML = `<div class="chh"><div><b>${esc(c.name)}</b> <a href="mailto:${esc(c.email)}">${esc(c.email)}</a><small>Started on ${esc(c.page || '/')} · ${when(c.at)}</small><small data-s></small></div><button class="btn sm d" data-x>Delete</button></div><div class="chg"></div>
+    R.innerHTML = `<div class="chh"><div><b>${esc(c.name)}</b> ${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''} ${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^+\d]/g, ''))}">${esc(c.phone)}</a>` : ''}<small>Started on ${esc(c.page || '/')} · ${when(c.at)}</small><small data-s></small></div><div class="ac"><button class="btn sm" data-b></button><button class="btn sm d" data-x>Delete</button></div></div><div class="chg"></div>
       <form class="chr"><textarea rows="2" maxlength="3000" placeholder="Write your answer. Enter sends, Shift+Enter makes a new line." aria-label="Your answer"></textarea><button class="btn k">Send</button></form>`;
     const f = R.querySelector('form'), t = f.querySelector('textarea'), b = f.querySelector('button');
     t.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } };
-    f.onsubmit = async e => { e.preventDefault(); const text = t.value.trim(); if (!text || b.disabled) return; b.disabled = true; try { const r = await api(`chats/${id}/reply`, { method: 'POST', body: { text } }); t.value = ''; if (!r.online) toast(r.emailed ? 'The visitor has left, so your answer was emailed too.' : 'The visitor has left. They see your answer when they come back. Turn on email sending to email it as well.', r.emailed ? '' : 'e'); await more(); list(); } catch (x) { toast(x.message, 'e'); } b.disabled = false; t.focus(); };
+    f.onsubmit = async e => { e.preventDefault(); const text = t.value.trim(); if (!text || b.disabled) return; b.disabled = true; try { const r = await api(`chats/${id}/reply`, { method: 'POST', body: { text } }); t.value = ''; if (!r.online) toast(r.emailed ? 'The visitor has left, so your answer was emailed too.' : 'The visitor has left. They see your answer when they come back.', r.emailed ? '' : 'e'); await more(); list(); } catch (x) { toast(x.message, 'e'); } b.disabled = false; t.focus(); };
+    const ab = R.querySelector('[data-b]'), ap = () => { ab.textContent = c.bot ? 'Pause AI here' : 'Let AI answer'; }; ap();
+    ab.onclick = async () => { ab.disabled = true; try { await api('chats/' + id, { method: 'PUT', body: { bot: !c.bot } }); c.bot = c.bot ? 0 : 1; ap(); } catch (x) { toast(x.message, 'e'); } ab.disabled = false; };
     R.querySelector('[data-x]').onclick = async () => { if (!confirm('Delete this chat?')) return; await api('chats/' + id, { method: 'DELETE' }); cur = 0; R.innerHTML = '<p class="chn">Deleted.</p>'; list(); };
     busy = false; await more(); list(); pulse(true); t.focus();
   };
