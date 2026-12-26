@@ -4,7 +4,7 @@
 'use strict';
 const { $, $$, esc, toast, makeApi, fmtDate, money, periodLabel, busy, field } = UI;
 const app = $('#app');
-const api = makeApi('/api', () => { state.me = null; if (!/^#\/(login|register)/.test(location.hash)) location.hash = '#/login'; });
+const api = makeApi('/api', () => { state.me = null; if (!/^#\/(login|register|forgot)/.test(location.hash)) location.hash = '#/login'; });
 const state = { me: null };
 
 window.addEventListener('hashchange', route);
@@ -29,6 +29,7 @@ async function route() {
   const page = parts[0] || '';
   if (page === 'login') return renderAuth('login');
   if (page === 'register') return renderAuth('register');
+  if (page === 'forgot') return renderForgot();
   try { state.me = await api('/me'); } catch (e) { if (!e.auth) fatal(e); return; }
   // accounts made before the agreement (or after it changed) accept it once
   if (state.me.account.needs_terms) { app.innerHTML = ''; if (await UI.agreement('client', { button: 'Agree and continue', cancel: false })) { await api('/me/terms', { method: 'POST', body: {} }); state.me.account.needs_terms = false; } else return; }
@@ -74,10 +75,45 @@ function authMotion() {
   const stop = () => { cancelAnimationFrame(raf); clearInterval(t); ro.disconnect(); document.removeEventListener('visibilitychange', go); authLive = null; };
   authLive = stop; document.addEventListener('visibilitychange', go); size(); next(); ro.observe(root); go();
 }
+const showPw = pw => {
+  const wrap = document.createElement('span'); wrap.className = 'pwb'; pw.before(wrap); wrap.append(pw); wrap.insertAdjacentHTML('beforeend', '<button type="button" aria-pressed="false">Show</button>');
+  $('button', wrap).onclick = e => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; e.target.textContent = on ? 'Hide' : 'Show'; e.target.setAttribute('aria-pressed', on); };
+};
+// Forgot password: 1) email, 2) code from the email and a new password.
+function renderForgot() {
+  const typed = $('.auth-form [name=email]', app), start = typed ? typed.value.trim() : '';
+  renderAuth('login');
+  const old = $('.auth-form', app), box = old.parentNode;
+  const make = html => { const f = document.createElement('form'); f.className = 'auth-form'; f.noValidate = true; f.innerHTML = html; $('.auth-form', box).replaceWith(f); return f; };
+  const back = '<p class="muted"><a href="#/login">Back to sign in</a></p>';
+  const send = async (form, email) => { await api('/auth/forgot', { method: 'POST', body: { email, ...UI.humanData(form), t_ms: 0 }, noAuthRedirect: true }); };   // the email is often filled in already, so a quick click is normal
+  const step1 = (email, msg = '') => {
+    const form = make(`<h2>Forgot your password?</h2><p class="muted">Enter your work email. We send you a 6-digit code to choose a new password.</p>
+      ${field('Work email', 'email', email, { type: 'email', attrs: 'required autocomplete="email"' })}
+      <div class="error" id="err" role="alert">${esc(msg)}</div><button class="btn primary big" type="submit">Send code</button>${back}`);
+    form.elements.email.focus(); UI.human(form);
+    form.onsubmit = async e => { e.preventDefault(); $('#err').textContent = ''; const v = form.elements.email.value.trim();
+      await busy($('button[type=submit]', form), async () => { try { await send(form, v); step2(v); } catch (x) { $('#err').textContent = x.message; UI.humanReset(form); } }); };
+  };
+  const step2 = email => {
+    const form = make(`<h2>Check your email</h2><p class="muted">If <b>${esc(email)}</b> has an account, a 6-digit code is on its way. It works for 15 minutes. Look in spam too.</p>
+      ${field('Code', 'code', '', { attrs: 'required inputmode="numeric" autocomplete="one-time-code" maxlength="9"' })}
+      ${field('New password', 'password', '', { type: 'password', hint: 'at least 8 characters, letters and numbers', attrs: 'required autocomplete="new-password"' })}
+      <div class="error" id="err" role="alert"></div><button class="btn primary big" type="submit">Save new password</button>
+      <p class="muted"><a href="#/forgot" id="again">Send a new code</a> · <a href="#/login">Back to sign in</a></p>`);
+    showPw(form.elements.password); form.elements.code.focus();
+    $('#again', form).onclick = e => { e.preventDefault(); step1(email); };
+    form.onsubmit = async e => { e.preventDefault(); $('#err').textContent = '';
+      await busy($('button[type=submit]', form), async () => {
+        try { await api('/auth/reset', { method: 'POST', body: { email, code: form.elements.code.value, password: form.elements.password.value }, noAuthRedirect: true }); state.me = null; toast('Your new password is saved'); location.hash = '#/'; }
+        catch (x) { $('#err').textContent = x.message; } }); };
+  };
+  step1(start);
+}
 function renderAuth(mode) {
   const reg = mode === 'register', ul = '<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 80 4, 200 2, 296 9"/></svg>';
   app.innerHTML = `<div class="au"><canvas aria-hidden="true"></canvas>
-    <header class="au-top"><a href="/"><img src="/assets/logo-h.png" alt="Briefbox Digital" width="400" height="145"></a><a class="back" href="/">Back to website</a></header>
+    <header class="au-top"><a href="/"><img src="/assets/logo-h-white.png" alt="Briefbox Digital" width="400" height="145"></a><a class="back" href="/">Back to website</a></header>
     <div class="au-in"><section class="au-l"><h1>${reg ? `Put your busywork on <em>autopilot${ul}</em>` : `Your automations, <em>hard at work${ul}</em>`}</h1>
       <p>${reg ? 'Create your account, choose an automation and connect your tools. We check the setup and switch it on, usually within one working day.' : 'Sign in to see results, change settings and manage your plans in one place.'}</p>
       <div class="au-art" aria-hidden="true">${BOX}<div class="au-feed"></div></div></section>
@@ -91,12 +127,11 @@ function renderAuth(mode) {
         <label class="field"><span class="lab">Country</span><select name="country"><option value="">Choose</option>${['Bangladesh', 'United Kingdom', 'United States', 'Canada', 'Australia', 'Germany', 'Ireland', 'United Arab Emirates', 'India', 'Other'].map(c => `<option>${c}</option>`).join('')}</select></label></div>` : ''}
       <div class="error" id="err" role="alert"></div>
       <button class="btn primary big" type="submit">${reg ? 'Create account' : 'Sign in'}</button>
-      ${reg ? '<p class="muted small">Before your account is created you will be asked to read and accept our <a href="/legal/client" target="_blank" rel="noopener">client agreement</a>.</p>' : '<p class="muted small">Forgot your password? Email <a href="mailto:hello@briefboxdigital.com">hello@briefboxdigital.com</a> and we will reset it.</p>'}
+      ${reg ? '<p class="muted small">Before your account is created you will be asked to read and accept our <a href="/legal/client" target="_blank" rel="noopener">client agreement</a>.</p>' : '<p class="muted"><a href="#/forgot">Forgot your password?</a></p>'}
     </form></main></div></div>`;
   authMotion();
   const form = $('form', app), pw = form.elements.password;
-  const wrap = document.createElement('span'); wrap.className = 'pwb'; pw.before(wrap); wrap.append(pw); wrap.insertAdjacentHTML('beforeend', '<button type="button" aria-pressed="false">Show</button>');
-  $('button', wrap).onclick = e => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; e.target.textContent = on ? 'Hide' : 'Show'; e.target.setAttribute('aria-pressed', on); };
+  showPw(pw);
   if (matchMedia('(min-width: 1001px)').matches) $('input', form).focus();
   UI.human(form);
   form.onsubmit = async e => {
@@ -120,7 +155,7 @@ function shell(active, subId) {
   const a = state.me.account, subs = state.me.subs;
   app.innerHTML = `<div class="app">
   <aside class="side" id="side">
-    <a class="logo" href="#/"><img src="/assets/logo-h.png" alt="Briefbox Digital" width="400" height="145"></a>
+    <a class="logo" href="#/"><img src="/assets/logo-h-white.png" alt="Briefbox Digital" width="400" height="145"></a>
     <nav class="snav" aria-label="Portal">
       <a href="#/" ${active === 'home' ? 'aria-current="page"' : ''}>${ico('home')}Overview</a>
       <div class="sgroup"><span class="slabel">${ico('bolt')}Automations</span>
@@ -135,7 +170,7 @@ function shell(active, subId) {
       <span class="who"><b>${esc(a.name || a.company)}</b><small>${esc(a.email)}</small></span>
       <button class="icon-btn" id="logout" title="Sign out" aria-label="Sign out">${ico('out')}</button></div>
   </aside>
-  <div class="mtop"><button class="icon-btn" id="menu" aria-label="Menu" aria-controls="side">${ico('menu')}</button><img src="/assets/logo-h.png" alt="Briefbox Digital" height="30"></div>
+  <div class="mtop"><button class="icon-btn" id="menu" aria-label="Menu" aria-controls="side">${ico('menu')}</button><img src="/assets/logo-h-white.png" alt="Briefbox Digital" height="30"></div>
   <div class="page">
     ${a.status === 'suspended' ? note('warn', 'Your account is paused by Briefbox.', 'Contact hello@briefboxdigital.com to switch it back on.') : ''}
     <main id="main"></main>

@@ -4,10 +4,10 @@ import { sortedPosts } from '@/lib/content';
 import { withLang, stripLang } from '@/lib/i18n';
 import { MARK, Deco } from '@/components/art';
 
-export const ASSET_V = '20270113';
+export const ASSET_V = '20270114';
 
 // Images shipped in /public/assets that also have a smaller .webp copy next to them.
-const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;
+const WEBP = /^\/assets\/(uploads\/[\w-]+\.jpg|logo-h\.png|logo-h-white\.png|logo-h-dark\.png|logo\.png|logo-dark\.png|mark\.png)$/;
 export const webpOf = src => WEBP.test(String(src || '')) ? String(src).replace(/\.(jpg|png)$/, '.webp') : '';
 // <img> with a WebP source when one exists. Keeps the original as a fallback for old browsers.
 export function Pic({ src, ...rest }) {
@@ -196,7 +196,7 @@ function Footer({ C, act }) {
       <div className="w">
         <div className="fg">
           <div className="fa">
-            <a href={C.p('/')} aria-label={`${S.brand} home`}><Pic src={L.head} alt={S.brand} width={L.hw} height={L.hh} loading="lazy" style={{ width: 170, height: 'auto' }} /></a>
+            <a href={C.p('/')} aria-label={`${S.brand} home`}><Pic src={L.head === '/assets/logo-h.png' ? '/assets/logo-h-white.png' : L.head} alt={S.brand} width={L.hw} height={L.hh} loading="lazy" style={{ width: 170, height: 'auto' }} /></a>
             <p>{S.footer.about}</p>
             <div className="so">{(S.social || []).map((s, i) =>
               <a key={i} href={s.u} target="_blank" rel="noopener noreferrer me" aria-label={s.n}>{SOC[String(s.n).toLowerCase()] || s.i}</a>)}</div>

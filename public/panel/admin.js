@@ -62,7 +62,7 @@ const when = ms => ms ? new Date(ms).toLocaleString('en-GB', { day: 'numeric', m
 function toast(m, t) { const x = mk('div', esc(m), 'tst ' + (t || '')); $('#tt').append(x); setTimeout(() => x.remove(), 5000); }
 
 // ------------------------------------------------------------------ sign in
-const side = (h, p) => `<div class="lgl"><img src="/assets/logo.png" alt="Briefbox Digital"><h2>${h}</h2><p>${p}</p></div>`;
+const side = (h, p) => `<div class="lgl"><img src="/assets/logo-white.png" alt="Briefbox Digital"><h2>${h}</h2><p>${p}</p></div>`;
 async function start() {
   $('#app').innerHTML = '<div class="lg" style="display:grid;place-items:center">Loading…</div>';
   let st; try { st = await api('status', { noAuth: true }); } catch (e) { st = { db: false, db_error: e.message }; }

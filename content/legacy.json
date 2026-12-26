@@ -1,5 +1,5 @@
 {
- "until": "2026-12-25T19:15:28.709Z",
+ "until": "2026-12-26T09:17:50.229Z",
  "texts": {
   "bn/faqs/about": [
    "1voemfutwhd"
@@ -115,9 +115,11 @@
    "1mehskgrmty"
   ],
   "faqs/about": [
+   "1ia54hbxtjp",
    "r7hjdqvun6"
   ],
   "faqs/home": [
+   "3ochpry12y",
    "2c6ngvrlfgk",
    "1q7rf7ttg2s"
   ],
@@ -125,10 +127,12 @@
    "282w522wfaw"
   ],
   "pages/about/body": [
+   "240iicloy13",
    "17ytzugdy0g",
    "zwetbx20f5"
   ],
   "pages/about/desc": [
+   "8uxuvgql7j",
    "1r3dmzox5pu"
   ],
   "pages/privacy/body": [
@@ -168,12 +172,19 @@
   "services/ai-appointment-booking/sections": [
    "1j7zg02de4m"
   ],
+  "services/ai-automation/h1": [
+   "2dckfjmsgmc"
+  ],
   "services/ai-automation/meta": [
+   "b5wrlw7dv8",
    "1lsv9ewvflg",
    "1towmur7hyl"
   ],
   "services/ai-automation/sections": [
    "xun5lhxcrk"
+  ],
+  "services/ai-automation/seo_title": [
+   "10ix9umnma8"
   ],
   "services/ai-hr-automation/faq": [
    "9fsq3re5et"
@@ -193,10 +204,23 @@
   "services/ai-lead-qualifier/sections": [
    "1ozp1bpe9k6"
   ],
+  "services/content/meta": [
+   "1d1wseipeja"
+  ],
   "services/content/name": [
    "smnx4u436b"
   ],
+  "services/content/sections": [
+   "hy1luu1p63"
+  ],
+  "services/digital-marketing/intro": [
+   "2dv33rixt2t"
+  ],
+  "services/digital-marketing/meta": [
+   "pelcmt8w21"
+  ],
   "services/digital-marketing/sections": [
+   "1n6gsrd5zn2",
    "1lsid8iif5"
   ],
   "services/social-media-automation/faq": [
@@ -208,13 +232,18 @@
   "services/social-media-automation/sections": [
    "ujsrdgki1"
   ],
+  "services/web-development/meta": [
+   "dgr9dkkzah"
+  ],
   "services/web-development/sections": [
    "1qwjtrzet8h"
   ],
   "site/description": [
+   "cgvmamoawh",
    "wvrlhrc8c7"
   ],
   "site/footer/about": [
+   "834ahcurta",
    "24d1rk27mlz"
   ],
   "site/home/paths": [
@@ -224,6 +253,7 @@
    "1aa75rpubzu"
   ],
   "site/home/sub": [
+   "m0zdml6vs0",
    "19des2r8j1q"
   ],
   "site/home/svc_sub": [
